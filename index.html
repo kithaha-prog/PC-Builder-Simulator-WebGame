@@ -122,9 +122,22 @@ aside{width:400px}
 #mlist{width:100%;max-width:none;padding:9px 10px;flex:none}#mlist:empty,#mtip:empty{display:none}
 #au{display:block;height:44px;flex:none}
 @media(min-width:721px){#v>#jobcard{max-height:calc(100% - 210px);overflow-y:auto}}
+.spec{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:12px;margin-bottom:8px}.spec>span:first-child{color:var(--mu)}
+.spec>i{display:block;width:100%;height:4px;margin-top:3px;border-radius:2px;background:var(--ln);overflow:hidden}.spec>i>i{display:block;height:100%;background:var(--ac)}
+.spec.over,.spec.over>span:first-child{color:var(--bad);font-weight:600}.spec.over>i>i{background:var(--bad)}
 </style></head><body>
-<div id="v"><div id="hint">点一下 3D 画面后：WASD 移动，Q/E 升降<br>Shift 加速，R 复位，空格开机/关机，L 切换灯光</div><div id="bar"><button id="pow">开机</button><hr><button id="light">灯光：明亮</button><button id="back">看背面</button><hr><button id="side">装侧板</button><button id="exp">爆炸视图</button><button id="tidy">理线</button><button id="solo">单独看配件</button><hr><button id="auto">自动演示装机</button><button id="clr">清空</button></div><canvas id="firefx"></canvas><div id="firehud"><strong>🔥 机箱起火！</strong><span id="firestatus">温度失控</span><span id="firemeter"><i id="firefill"></i></span><button id="extinguish">使用灭火器</button></div><div id="firemsg">警告：高温正在损坏硬件！</div></div>
+<div id="v"><div id="hint" tabindex="0" aria-label="操作提示">?<span role="tooltip">点一下 3D 画面后：WASD 移动，Q/E 升降<br>Shift 加速，R 复位，空格开机/关机，L 切换灯光</span></div><div id="bar"><button id="pow">开机</button><hr><button id="light">灯光：明亮</button><button id="back">看背面</button><hr><button id="side">装侧板</button><button id="exp">爆炸视图</button><button id="tidy">理线</button><button id="solo">单独看配件</button><hr><button id="auto">自动演示装机</button><button id="clr">清空</button></div><canvas id="firefx"></canvas><div id="firehud"><strong>🔥 机箱起火！</strong><span id="firestatus">温度失控</span><span id="firemeter"><i id="firefill"></i></span><button id="extinguish">使用灭火器</button></div><div id="firemsg">警告：高温正在损坏硬件！</div></div>
 <aside><header><h1>3D 装机台</h1><button id="theme">深色 / 浅色</button></header><nav id="mode"><button data-m="build" aria-pressed="true">装机</button><button data-m="use" aria-pressed="false">使用电脑</button></nav><section class="page" id="build"><div id="tabs"></div><div id="list"></div><div id="sum"></div></section><section class="page" id="use" hidden><label for="ms" hidden>显示器</label><div id="pc"></div><div id="gear"></div></section></aside>
+<script>
+// 离声源越远越小声：28 个单位内原声，之后逐渐衰减
+const nearness=p=>Math.max(.06,Math.min(1,Math.pow(28/Math.max(1,C.position.distanceTo(p)),1.3)));
+window.spkOut=ac=>{if(!window.spkGain){const g=window.spkGain=ac.createGain(),at=new THREE.Vector3;g.connect(ac.destination);
+ const upd=()=>{mon.getWorldPosition(at);g.gain.setTargetAtTime(nearness(at),ac.currentTime,.15)};upd();setInterval(upd,100)}return window.spkGain};
+</script>
+<script>
+function addSold(o,cat,name){const c=o[cat]||(o[cat]={});c[name]=(c[name]||0)+1}
+function tally(h){const o={};for(const d of h||[])for(const[cat,name,fee]of d.parts||[])if(fee>0)addSold(o,cat,name);return o}
+</script>
 <script>
 (()=>{const m=document.getElementById('mode'),p=document.getElementById('pow');
 const show=k=>{for(const b of m.children){b.setAttribute('aria-pressed',b.dataset.m==k);document.getElementById(b.dataset.m).hidden=b.dataset.m!=k}};
@@ -232,14 +245,14 @@ rows('ram',`金士顿 DDR2 800 1GB|8|2|1f5a3a|800;金士顿 DDR2 800 2GB|15|2|1f
 for(const[i,v]of D.ram[1].entries()){const m=v[0].match(/ (\d+)GB$/);if(m&&(i>=SINGLE0||+m[1]<=8)){v[2].single=1;v[2].gb=+m[1];v[0]+='（单条）'}if(/RDIMM 256/.test(v[0]))v[2].rdimm=1}
 let ramQty=1;
 const qtyOf=k=>k=='ram'&&D.ram[1][sel.ram][2].single?ramQty:0;
-function cost(k){return D[k][1][sel[k]][1]*(qtyOf(k)||1)}
+function cost(k){const u=window.usedOf&&usedOf(k);return u?u.price*(u.q?ramQty/u.q:1):D[k][1][sel[k]][1]*(qtyOf(k)||1)}
 function label(k){const q=qtyOf(k);return D[k][1][sel[k]][0]+(q?' ×'+q:'')}
-let dir=1,cond='',brand='';
+let dir=1,cond='new',brand='';
 const BR='华硕 微星 技嘉 华擎 华南金牌 利民 九州风神 猫头鹰 恩杰 酷冷至尊 追风者 美商海盗船 海盗船 联力 乔思伯 先马 瓦尔基里 SilverStone 金士顿 芝奇 阿斯加特 光威 金百达 威刚 金邦 十铨 雷克沙 美光 三星 西数 希捷 铠侠 致态 宏碁 英睿达 海力士 Solidigm 长城 航嘉 振华 海韵 蓝宝石 七彩虹 AMD Intel NVIDIA'.split(' ');
 BR.push('Fractal Design','Antec');
 const brandOf=n=>{const b=BR.find(b=>n.startsWith(b));if(b)return b.replace('美商','');return /^(Ryzen|Threadripper|FX|RX |HD |Radeon)/.test(n)?'AMD':/^(Core|i[357]-|奔腾|酷睿|E5|Arc)/.test(n)?'Intel':/^(GeForce|GTX|RTX|L40|H100)/.test(n)?'NVIDIA':'其他'};
 let cap=0;
-const match=p=>(!cap||tab!='ram'||p[2].gb==cap)&&(!cond||(p[2].old?'used':'new')==cond)&&(!brand||brandOf(p[0])==brand);
+const match=p=>(!window.xf||window.xf(p))&&(!cap||tab!='ram'||p[2].gb==cap)&&cond!='used'&&(!brand||brandOf(p[0])==brand);
 const K=Object.keys(D),sel={},obj={},hist=[];let tab='case',on=0,ex=0,solo=0,side=0,msg='',timer,fans=[],rgb=[];
 
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});R.setPixelRatio(Math.min(devicePixelRatio,1.25));$('v').prepend(R.domElement);
@@ -259,13 +272,19 @@ const box=(g,w,h,d,c,x=0,y=0,z=0,m)=>add(g,new THREE.BoxGeometry(w,h,d),M(c,m),x
 const cyl=(g,r,h,c,x,y,z)=>{const o=add(g,new THREE.CylinderGeometry(r,r,h,24),M(c),x,y,z);o.rotation.x=Math.PI/2;return o};
 function glow(mesh){mesh.material=mesh.material.clone();mesh.material.userData.ring=mesh.geometry.type=='TorusGeometry'?1:0;rgb.push(mesh.material);return mesh}
 // 风扇朝 +z
-function fan(g,r,x,y,z){const f=new THREE.Group;f.position.set(x,y,z);g.add(f);
- add(f,new THREE.TorusGeometry(r*1.05,r*.07,8,48),M(0x15181a,.3,.6),0,0,-.04);glow(add(f,new THREE.TorusGeometry(r*.97,r*.035,8,48),M(0x2a2e32),0,0,.05));
- for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;box(f,r*.22,r*.22,.12,0x101214,Math.cos(a)*r*1.12,Math.sin(a)*r*1.12,-.05);box(f,r*1.9,r*.05,.03,0x14171a,0,0,-.11).rotation.z=a}
+function fan(g,r,x,y,z,o={}){const{fc=0x15181a,bc=0x454d54,lit=1,style=''}=o,f=new THREE.Group;f.position.set(x,y,z);g.add(f);
+ add(f,new THREE.TorusGeometry(r*1.05,r*.07,8,48),M(fc,.3,.6),0,0,-.04);const ring=add(f,new THREE.TorusGeometry(r*.97,r*.035,8,48),M(lit?0x2a2e32:fc),0,0,.05);if(lit)glow(ring);
+ if(style=='rev')glow(add(f,new THREE.TorusGeometry(r*.84,r*.02,8,48),M(0x2a2e32),0,0,.07));
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;box(f,r*.22,r*.22,.12,style=='quiet'?0x7a4a32:fc,Math.cos(a)*r*1.12,Math.sin(a)*r*1.12,-.05);box(f,r*1.9,r*.05,.03,fc,0,0,-.11).rotation.z=a}
+ const look=style||window.fanLook;
+ if(look=='sq'){for(const i of f.children.slice(0,2))i.visible=false;for(const d of[-1,1]){glow(box(f,r*2.1,r*.1,.08,0x2a2e32,0,d*r*1.05,.05));glow(box(f,r*.1,r*2.1,.08,0x2a2e32,d*r*1.05,0,.05))}}
+ if(look=='inf')for(const[q,z]of[[1.12,.06],[.84,.09],[.4,.14]])glow(add(f,new THREE.TorusGeometry(r*q,r*.022,6,48),M(0x2a2e32),0,0,z));
  const s=new THREE.Group;f.add(s);cyl(s,r*.28,.17,0x222629,0,0,0);cyl(s,r*.2,.02,0x8d949b,0,0,.095);
  const h=new THREE.Shape;h.moveTo(r*.24,-r*.09);h.quadraticCurveTo(r*.6,-r*.3,r*.9,-r*.14);h.quadraticCurveTo(r*.96,r*.14,r*.78,r*.32);h.quadraticCurveTo(r*.52,r*.1,r*.24,r*.11);
- const bg=new THREE.ExtrudeGeometry(h,{depth:.018,bevelEnabled:false}),bm=M(0x454d54,.3,.4);
- for(let i=0;i<9;i++){const p=new THREE.Group;p.rotation.z=i*Math.PI*2/9;s.add(p);add(p,bg,bm,0,0,0).rotation.x=.22}
+ const bg=new THREE.ExtrudeGeometry(h,{depth:.018,bevelEnabled:false}),bm=M(bc,.3,.4),blades=style=='quiet'?7:style=='turbo'?13:9;
+ for(let i=0;i<blades;i++){const p=new THREE.Group;p.rotation.z=i*Math.PI*2/blades;s.add(p);const b=add(p,bg,bm,0,0,0);b.rotation.x=style=='rev'?-.22:.22;if(style=='rev')b.scale.y=-1;if(style=='quiet')b.scale.y=1.3}
+ s.userData.speed={quiet:.55,turbo:1.7,rev:-1}[style]||1;
+ if(style=='lcd')add(f,new THREE.CircleGeometry(r*.46,40),new THREE.MeshBasicMaterial({map:lcd,toneMapped:false}),0,0,.13);
  fans.push(s);return f}
 
 function decal(g,w,h,x,y,z,draw,pw=512,ph=512){const c=document.createElement('canvas');const k=Math.min(3,2048/Math.max(pw,ph));c.width=pw*k;c.height=ph*k;const q=c.getContext('2d');q.scale(k,k);draw(q,pw,ph);
@@ -303,7 +322,7 @@ function tuf(p){const g=new THREE.Group,K0=0x17181a;box(g,6.4,6,.12,0x0c0d0f,-.9
  for(let i=0;i<4;i++){box(g,.42,.22,.28,0x222222,.4+i*.47,-1.33-.0,-1.96)}
  for(let i=0;i<5;i++)cyl(g,.1,.2,0xd9a83a,-3.85+(i%3)*.27,-1.05-(i>2)*.25,-1.99);
  box(g,.4,.4,.08,0x1f2023,-3.5,-.4,-2.05);for(let i=0;i<14;i++)box(g,.14,.1,.16,0x111111,-2.8+i*.2,-1.4,-2.02);
- for(let i=0;i<6;i++){const t=box(g,.08,.2,.05,[0xffd54f,0xffa726,0xff5722][i>>1],2.24,-.35-i*.2,-2.07,0);t.material.emissive.copy(t.material.color)}
+ for(let i=0;i<6;i++){const t=box(g,.08,.2,.05,[0xffd54f,0xffa726,0xff5722][i>>1],2.24,-.35-i*.2,-2.07,0);glow(t)}
  // 左侧 I/O 接口外壳
  for(const[y,h,c]of[[4,.4,0xc4c9ce],[3.45,.45,0x1565c0],[2.55,.55,0xc4c9ce],[1.65,.55,0xc4c9ce],[.95,.5,0x42a5f5]])box(g,.35,h,.55,c,-4.2,y,-1.8,.8);
  for(const x of[-3.95,2.15])for(const y of[-1.3,4.3])cyl(g,.11,.1,0xd5d5d5,x,y,-2.07);return g}
@@ -336,7 +355,7 @@ cool(p){const g=new THREE.Group;
  if(p.t=='aio'){txt(g,p.name,1.6,.22,-1.4,1.7,-1.2);cyl(g,.72,.55,0x17191c,-1.4,2.6,-1.55);glow(add(g,new THREE.TorusGeometry(.52,.07,8,32),M(0x333333),-1.4,2.6,-1.26));
   const w=p.n*2,x=-1.4+(p.n-2)*.8;box(g,w+.4,.45,1.9,0x1b1e21,x,5.2,-.7);
   for(let i=0;i<p.n;i++)fan(g,.85,x-w/2+1+i*2,4.82,-.7).rotation.x=Math.PI/2;
-  const e=x+w/2+.2;for(const d of[-.25,.25]){const c=new THREE.CatmullRomCurve3([[-1.4+d,2.9,-1.35],[-1.4+d,3.2,-.4],[.4+d,3.6+d,.45],[e+.65,4.2+d/2,.1+d],[e+.6,5.2,-.6+d],[e-.05,5.2,-.7+d]].map(v=>new THREE.Vector3(...v)),false,'centripetal');
+  const e=x+w/2+.2;for(const d of[-.25,.25]){const c=new THREE.CatmullRomCurve3([...(window.pipeX?[[-1.4+window.pipeX-.15,2.6+d,-1.55],[-1.4+window.pipeX+.35,2.75+d,-1.4]]:[[-1.4+d,2.9,-1.35],[-1.4+d,3.2,-.4]]),[.4+d,3.6+d,.45],[e+.65,4.2+d/2,.1+d],[e+.6,5.2,-.6+d],[e-.05,5.2,-.7+d]].map(v=>new THREE.Vector3(...v)),false,'centripetal');
    add(g,new THREE.TubeGeometry(c,48,.13,10),M(0x101214,.1,.8),0,0,0)}
  }else{box(g,.9,.9,.2,0xc7803f,-1.4,2.6,-1.75,.9);
   const low=p.t=='low',xs=p.t=='t2'?[-2.15,-.65]:[-1.4],d=low?.6:2.6;
@@ -379,7 +398,7 @@ function axp90(){const g=new THREE.Group,x=-1.4,y=2.6;box(g,.9,.9,.15,0xd5d8da,x
  for(let i=0;i<12;i++)box(g,1.88,1.86,.012,0xd0d4d8,x,y,-1.74+i*.028,.9);
  for(const d of[-.6,-.2,.2,.6]){const c=new THREE.CatmullRomCurve3([[x,y+d*.5,-1.88],[x+.8,y+d,-1.9],[x+1.05,y+d,-1.73],[x+.8,y+d,-1.57]].map(v=>new THREE.Vector3(...v)));add(g,new THREE.TubeGeometry(c,24,.07,8),M(0xd8dadd,.95,.2),0,0,0)}
  for(const a of[-.9,.9]){box(g,1.9,.11,.25,0x8b9096,x,y+a,-1.27);box(g,.11,1.9,.25,0x8b9096,x+a,y,-1.27);for(const b of[-.9,.9]){box(g,.22,.22,.25,0x7a7f85,x+a,y+b,-1.27);cyl(g,.06,.8,0xc4c9ce,x+a,y+b*1.08,-1.75)}}
- add(g,new THREE.TorusGeometry(.86,.04,8,48),M(0x8b9096),x,y,-1.16);const f=new THREE.Group;f.position.set(x,y,-1.25);g.add(f);
+ glow(add(g,new THREE.TorusGeometry(.86,.04,8,48),M(0x8b9096),x,y,-1.16));const f=new THREE.Group;f.position.set(x,y,-1.25);g.add(f);
  for(let i=0;i<9;i++){const q=new THREE.Group;q.rotation.z=i*.698;f.add(q);box(q,.55,.33,.025,0x777c82,.55,.04,0,.3).rotation.x=.4}
  cyl(f,.3,.16,0x6a6f75,0,0,0);txt(f,'AXP90-X47',.54,.09,0,0,.09);fans.push(f);return g}
 function a650(){const g=new THREE.Group,x=-2.6,y=-4.3,K0=0x141516;box(g,3,1.7,3.2,K0,x,y,-.7,.7);
@@ -444,6 +463,32 @@ B.ram=p=>{const g=new THREE.Group,sty=p.sty||(p.rgb?'seg':'saw');for(const x of 
  txt(g,p.name,3.4,.3,-.4,-1.75,-2.06);return g}}
 {const old=B.ssd;B.ssd=p=>{if(!p.hdd)return old(p);const g=new THREE.Group,x=1.6,y=-6.35;box(g,2.9,.7,2,0x9aa0a6,x,y,-.7,.9);box(g,2.95,.3,2.05,0x2a2d31,x,y-.22,-.7,.5);
  cyl(g,.8,.03,0xc4c9ce,x-.4,y+.37,-.7).rotation.x=0;cyl(g,.2,.05,0x55595f,x-.4,y+.4,-.7).rotation.x=0;txt(g,p.name,2.7,.34,x,y+.08,.32,'#111111');return g}}
+// MAXIMUS Z890：左上竖屏 + 下方横屏（画面与板上字样为原创设计）
+const duo=[[460,980],[1152,480]].map(([w,h])=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return{c,t,w,h}});
+function drawDuo(){const s=Date.now()/1000,lit=typeof on!='undefined'&&on;
+ duo.forEach((d,k)=>{const q=d.c.getContext('2d'),{w,h}=d;q.fillStyle='#050608';q.fillRect(0,0,w,h);
+  if(lit){const hue=(s*25+k*60)%360;
+   for(let i=0;i<60;i++){q.fillStyle=`rgba(255,255,255,${.2+.6*Math.abs(Math.sin(s+i))})`;q.fillRect((i*97)%w,(i*233+s*20)%h,3,3)}
+   q.strokeStyle=`hsl(${hue},95%,62%)`;q.shadowColor=q.strokeStyle;q.shadowBlur=20;q.lineWidth=5;
+   for(let j=0;j<5;j++){q.beginPath();
+    if(k==0)q.arc(w/2,h*.4,40+j*36,s*(j%2?1:-1)+j,s*(j%2?1:-1)+j+4);
+    else for(let x=0;x<=w;x+=16){const y=h*.5+Math.sin(x/110+s*2+j*.7)*(40+j*18);x?q.lineTo(x,y):q.moveTo(x,y)}
+    q.stroke()}
+   q.fillStyle='#fff';q.textAlign='center';q.font=`bold ${k?100:96}px sans-serif`;
+   q.fillText(k?'CORE ONLINE':'NOVA',w/2,k?h*.3:h*.8);
+   q.font='40px monospace';q.fillText(new Date().toTimeString().slice(0,8),w/2,k?h*.88:h*.88);q.shadowBlur=0}
+  d.t.needsUpdate=true})}
+setInterval(drawDuo,100);
+{const old=B.mb;B.mb=p=>{const g=old(p);if(!/MAXIMUS Z890/.test(p.name))return g;
+ const scr=(d,w,h,x,y,z)=>{const m=add(g,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:d.t,toneMapped:false}),x,y,z);m.userData.lit=1};
+ // 上：I/O 装甲屏 + 屏下铭牌
+ box(g,1.3,2.95,.66,0x0b0c0e,-3.45,2.85,-1.75,.7);scr(duo[0],1.14,2.43,-3.45,3.02,-1.41);
+ txt(g,'A P E X',1.15,.2,-3.45,1.57,-1.405);
+ // 下：铭牌 + 芯片组横屏
+ box(g,4.5,.46,.34,0x131418,-1.45,-.5,-1.93,.75);txt(g,'/// ULTRA',1.7,.24,.05,-.5,-1.75);
+ box(g,4.5,1.75,.32,0x0b0c0e,-1.45,-1.68,-1.93,.7);scr(duo[1],3.6,1.5,-1.6,-1.68,-1.76);
+ box(g,4.4,.18,.22,0xb5bbc0,-1.4,-2.72,-1.99,.9);
+ drawDuo();return g}}
 // Fractal North：按参考图的橡木格栅与网孔侧板（不含品牌图标）
 function canvasMat(w,h,draw,extra){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:.05,...extra})}
 function northFront(x){const oak=canvasMat(64,1024,(q,w,h)=>{q.fillStyle='#c09a6e';q.fillRect(0,0,w,h);for(let i=0;i<260;i++){q.fillStyle=i%3?'rgba(110,75,40,.28)':'rgba(235,205,165,.3)';q.fillRect((i*37)%w,(i*211)%h,1+i%2,40+(i*53)%170)}});
@@ -487,7 +532,14 @@ function deco(p,w,mx){
  if(p.bars)for(const z of[-2.2,2])glow(box(cs,.08,10.6,.08,0x333333,p.xf+.16,0,z));
  for(const x of[-4.3,p.xf-.3])for(const z of[-2,1.8])cyl(cs,.22,.14,0x777c82,x,-6.05,z).rotation.x=0}
 {const old=B.cool;B.cool=p=>{const g=old(p),d=/DIGITAL/.test(p.name);if(d||/Kraken|龙神/.test(p.name))add(g,d?new THREE.PlaneGeometry(.95,.95):new THREE.CircleGeometry(.5,48),new THREE.MeshBasicMaterial({map:lcd,toneMapped:false}),-1.4,2.6,d?1.075:-1.22);return g}}
-for(const[k,re,fn]of[['ssd',/990 PRO/,ssd990],['ram',/FURY Beast/,ramBeast],['cool',/AXP90/,axp90],['psu',/A650BN/,a650],['gpu',/DUAL RTX 5060/,dual5060]]){const old=B[k];B[k]=p=>re.test(p.name)?fn(p):old(p)}
+for(const[k,re,fn]of[['ssd',/990 PRO/,ssd990],['ram',/FURY Beast(?! RGB)/,ramBeast],['cool',/AXP90/,axp90],['psu',/A650BN/,a650],['gpu',/DUAL RTX 5060/,dual5060]]){const old=B[k];B[k]=p=>re.test(p.name)?fn(p):old(p)}
+const pc_=document.createElement('canvas');pc_.width=256;pc_.height=128;const pt_=new THREE.CanvasTexture(pc_);pt_.encoding=THREE.sRGBEncoding;
+function drawPsu(){const q=pc_.getContext('2d'),lit=typeof on!='undefined'&&on;q.fillStyle='#000';q.fillRect(0,0,256,128);
+ if(lit){q.fillStyle='#48d6c3';q.textAlign='center';q.font='bold 68px monospace';q.fillText(Math.round((N.cp||0)+(N.gp||0)+60)+'W',128,82);q.font='22px sans-serif';q.fillText('POWER',128,116)}pt_.needsUpdate=true}
+setInterval(drawPsu,500);
+{const old=B.psu;B.psu=p=>{const g=old(p);if(p.old)return g;const w=p.p>=1000?3.8:3,x=-4.1+w/2;
+ for(const y of[-3.55,-5.05])glow(box(g,w-.2,.09,.06,0x2a2e32,x,y,.95));
+ if(/ROG THOR/.test(p.name)){const m=add(g,new THREE.PlaneGeometry(.86,.43),new THREE.MeshBasicMaterial({map:pt_,toneMapped:false}),-4.1+w-.6,-4.65,.96);m.userData.lit=1;drawPsu()}return g}}
 // 单独查看时的角度
 function view(){if(!solo)return;const v={cpu:[3.2,0,0],ssd:[4,0,0],ram:[7,1.15,.1],cool:[6,.65,.45],psu:[9,.65,.6],gpu:[11,.35,-1]}[tab]||[13,0,0];[dist,th,ph]=v}
 B.fit=()=>new THREE.Group;
@@ -497,9 +549,9 @@ B.wire=()=>{const g=new THREE.Group,V=a=>new THREE.Vector3(...a);let seed=7;
  tube=(pts,r,col)=>add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V),false,'centripetal'),48,r,6),M(col,0,.75),0,0,0),
  hole=(w,h,d,x,y,z)=>box(g,w,h,d,0x050505,x,y,z,.1),
  // 一束线：n 根分 rows 层；整齐时平行排布加理线梳，凌乱时每根各自下垂、交叉
- run=(tidyPts,messPts,ax,n,o={})=>{const{rows=1,r=.028,cols=[0x101010],comb=[]}=o,per_=Math.ceil(n/rows),ax2=ax=='x'?'y':'x',loose=[rnd_(),rnd_(),rnd_()];
+ run=(tidyPts,messPts,ax,n,o={})=>{const{rows=1,comb=[]}=o,custom=!o.cols,cb=window.cableOpt||{},cols=o.cols||cb.cols||[0x101010],r=(o.r||.028)*(custom&&cb.style=='silicone'?1.2:1),per_=Math.ceil(n/rows),ax2=ax=='x'?'y':'x',loose=[rnd_(),rnd_(),rnd_()];
   for(let i=0;i<n;i++){const d=(i%per_-(per_-1)/2)*r*2.3,e=((i/per_|0)-(rows-1)/2)*r*2.3,src=tidy?tidyPts:messPts;
-   tube(src.map((p,j)=>{const q=V(p);q[ax]+=d;q.z+=e;if(!tidy&&j>0&&j<src.length-1){q.x+=rnd_()*.3+loose[0]*.25;q.y+=rnd_()*.3+loose[1]*.25;q.z+=rnd_()*.25}return q.toArray()}),r,cols[i%cols.length])}
+   const wm=tube(src.map((p,j)=>{const q=V(p);q[ax]+=d;q.z+=e;if(!tidy&&j>0&&j<src.length-1){q.x+=rnd_()*.3+loose[0]*.25;q.y+=rnd_()*.3+loose[1]*.25;q.z+=rnd_()*.25}return q.toArray()}),r,cols[i%cols.length]);if(custom&&window.cableSkin)window.cableSkin(wm,cols[i%cols.length])}
   if(tidy)for(const c of comb){const w=per_*r*2.3+.05,h=rows*r*2.3+.05;box(g,ax=='x'?w:.07,ax=='y'?w:.07,h,0x3a3e45,...c)}};
  // 24Pin
  hole(.25,.9,.06,2.75,2,-2.35);
@@ -523,6 +575,35 @@ B.wire=()=>{const g=new THREE.Group,V=a=>new THREE.Vector3(...a);let seed=7;
  // 没理线时，多余的线长堆在电源仓顶上
  if(!tidy)for(let i=0;i<14;i++){const x=1.5+rnd_()*3,z=.3+rnd_()*1.4;tube([[x-1,-3.05,z],[x+rnd_(),-2.7+rnd_()*.5,z+rnd_()],[x+rnd_()*2,-3.02,z+rnd_()*1.4],[x+.8,-2.8+rnd_()*.4,z-.4],[x+rnd_(),-3.08,z]],.035,0x101010)}
  return g};
+// ── 机箱风扇：数量、位置、风向
+const FP={front:['前面板',3,1],top:['顶部',3,1],rear:['后部',1,.5],bottom:['底部',2,.9]},FW={front:.4,top:1,rear:1,bottom:.3};
+const FDEF=()=>({front:[3,1],top:[0,0],rear:[1,0],bottom:[0,1]});
+let FC=FDEF(),fanArrows=false;
+// 款式：名称、单价、是否发光、噪音修正 dB、风量倍率
+const FT={std:['普通',29,0,1,1],argb:['ARGB',39,1,0,1],rev:['反叶 ARGB',59,1,2,1],quiet:['静音',69,0,-5,.9],turbo:['暴力高转',79,0,9,1.25],sq:['方框 ARGB',49,1,0,1],inf:['无限镜 ARGB',69,1,0,1],lcd:['LCD 带屏 ARGB',199,1,3,1]};
+// 颜色：名称、加价、边框色、扇叶色
+const FCOL={black:['黑色',0,0x15181a,0x454d54],white:['白色',5,0xe9ebee,0xf6f7f9],gray:['灰色',0,0x6d737a,0x9aa0a8],brown:['米棕',10,0xc9b79c,0x7a4a32],pink:['樱花粉',10,0xf0b6c6,0xf7d3dd],blue:['蓝色',10,0x1d3f8f,0x3a7bd5],red:['红色',10,0x8d1f24,0xd14046]};
+const SDEF=()=>({front:['argb','black'],top:['argb','black'],rear:['argb','black'],bottom:['argb','black']});
+let FS=SDEF();
+const fanPrice=k=>FT[FS[k][0]][1]+FCOL[FS[k][1]][1],fanCost=()=>Object.keys(FP).reduce((t,k)=>t+fanNum(k)*fanPrice(k),0);
+function fanMax(k){const p=sel.case==null?null:D.case[1][sel.case][2];if(!p)return 0;
+ if(k=='front')return p.sea||p.open?0:3;
+ if(k=='top')return sel.cool!=null&&D.cool[1][sel.cool][2].t=='aio'?0:Math.min(3,p.rad??3);
+ return FP[k][1]}
+const fanNum=k=>Math.min(FC[k][0],fanMax(k)),fanTotal=()=>Object.keys(FP).reduce((t,k)=>t+fanNum(k),0);
+function fanFx(){let i=0,o=0,bad=0;for(const k in FP){const n=fanNum(k),air=FT[FS[k][0]][4];if(FC[k][1]){i+=n*FP[k][2]*air;if(k=='top')bad+=n}else{o+=n*FW[k]*air;if(k=='bottom')bad+=n}}
+ const f=Math.min(i,o)+.35*Math.abs(i-o),d=Math.max(-6,Math.min(12,6*(1.7-f)))+1.5*bad;
+ return{i,o,bad,c:d,g:d*1.2-(FC.bottom[1]?1.5*fanNum('bottom'):0)}}
+function fanDb(load){return Math.round(10*Math.log10(10**((24+load*22)/10)+Object.keys(FP).reduce((t,k)=>t+fanNum(k)*10**((18+load*14+FT[FS[k][0]][3])/10),0)))}
+function addCaseFans(p){for(const k in FP)for(let n=0;n<fanNum(k);n++){
+ let v,r,ry=0,rx=0,d;
+ if(k=='front'){v=[p.xf-.25,[-1.4,1.1,3.6][n],-.2];r=1.1;ry=-Math.PI/2;d=[-1,0,0]}
+ else if(k=='rear'){v=[-4.5,3,-.3];r=.95;ry=Math.PI/2;d=[1,0,0]}
+ else if(k=='top'){v=[-2.6+n*2.1,5.45,-.5];r=.95;rx=Math.PI/2;d=[0,-1,0]}
+ else{v=[.6+n*2,-3.02,-.4];r=.9;rx=-Math.PI/2;d=[0,1,0]}
+ const[st,co]=FS[k],f=fan(cs,r,...v,{style:st,lit:FT[st][2],fc:FCOL[co][2],bc:FCOL[co][3]});f.rotation.set(rx,ry,0);
+ if(fanArrows){const inn=FC[k][1],dir=new THREE.Vector3(...d).multiplyScalar(inn?1:-1),from=new THREE.Vector3(...v);
+  from.addScaledVector(dir,inn?-1.5:.2);cs.add(new THREE.ArrowHelper(dir,from,1.4,inn?0x2f9bff:0xff7a2f,.5,.36))}}}
 const cs=new THREE.Group;S.add(cs);let caseFans=[],caseRgb=[],btn,pressed=0,down;
 // 在朝 +z 的局部平面上画一个接口
 function port(g,t,u,v,col){const B2=(w,h,d,c,du=0,dv=0,m=.85)=>box(g,w,h,d,c,u+du,v+dv,d/2,m);
@@ -563,9 +644,8 @@ function buildCase(){cs.clear();fans=[];rgb=[];if(sel.case==null)return;
  // 后面板：I/O 挡板、后风扇、PCIe 挡片
  box(cs,.15,11.4,4.8,c,-4.75,0,-.1,.7);rearIO();
  if(p.sea){add(cs,new THREE.BoxGeometry(.08,11.4,4.8),glass,p.xf,0,-.1)}
- else if(!p.open){box(cs,.15,11.4,4.8,c,p.xf+.05,0,-.1,.7);for(let i=0;i<30;i++)box(cs,.08,.12,4.2,0x0b0c0d,p.xf+.13,-5+i*.34,-.1);
-  for(const y of[-1.4,1.1,3.6])fan(cs,1.1,p.xf-.25,y,-.2).rotation.y=-Math.PI/2}
- fan(cs,.95,-4.5,3,-.3).rotation.y=Math.PI/2;
+ else if(!p.open){box(cs,.15,11.4,4.8,c,p.xf+.05,0,-.1,.7);for(let i=0;i<30;i++)box(cs,.08,.12,4.2,0x0b0c0d,p.xf+.13,-5+i*.34,-.1);}
+ addCaseFans(p);
  box(cs,w-.15,.12,4.6,c,mx,-3.2,-.15,.7);
  for(const x of[-4,p.xf-.8])box(cs,1,.3,3.5,0x0c0c0c,x,-5.95,-.1);
  if(side){if(p.look)lookSide(p,w,mx);else if(p.north)northSide(w,mx);else if(p.solid)box(cs,w,11.4,.12,c,mx,0,2.38,.7);else add(cs,new THREE.BoxGeometry(w,11.4,.06),glass,mx,0,2.38)}
@@ -581,9 +661,23 @@ function buildCase(){cs.clear();fans=[];rgb=[];if(sel.case==null)return;
  q('c',.55);q('usb',.98,0x1565c0);q('usb',1.43,0x1565c0);q('audio',1.82,0x222222);
  deco(p,w,mx);
  cs.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=o.receiveShadow=true});caseFans=fans.slice();caseRgb=rgb.slice()}
+// p = [名称, 价格, 属性]
+function hasLight(k,p){const[n,,a]=p;
+ if(k=='case')return!!a.bars||['torrent','aorus','pano','curve'].includes(a.look);
+ if(k=='ram')return!!a.rgb;
+ if(k=='mb'||k=='psu')return!a.old;
+ if(k=='gpu')return!a.old&&!a.ai&&a.f!==0;
+ if(k=='cool')return!a.old&&!/猫头鹰|原装/.test(n);
+ return false}
+const hasScreen=(k,p)=>k=='cool'?/DIGITAL|LCD|Kraken|龙神/.test(p[0]):k=='mb'?/MAXIMUS Z890/.test(p[0]):k=='psu'&&/ROG THOR/.test(p[0]);
 function draw(){for(const k in obj){S.remove(obj[k]);delete obj[k]}buildCase();if(sel.case==null){caseFans=[];caseRgb=[]}fans=caseFans.slice();rgb=caseRgb.slice();
- for(const k of K){if(k=='case'||sel[k]==null)continue;const it=D[k][1][sel[k]],o=obj[k]=B[k]({...it[2],name:it[0],xs:k=='ram'&&it[2].single?{1:[.45],2:[.45,1.05],4:[.15,.45,.75,1.05]}[ramQty]:null});if(k=='ssd')o.position.y=1.75;o.userData.home=o.position.clone();
+ for(const k of K){if(k=='case'||sel[k]==null)continue;const it=D[k][1][sel[k]],lamps=rgb.length,o=obj[k]=B[k]({...it[2],name:it[0],xs:k=='ram'&&it[2].single?{1:[.45],2:[.45,1.05],4:[.15,.45,.75,1.05]}[ramQty]:null});if(!hasLight(k,it))rgb.length=lamps;if(k=='ssd')o.position.y=1.75;o.userData.home=o.position.clone();
   o.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.castShadow=m.receiveShadow=true});S.add(o)}}
+function specBar(){const g=k=>sel[k]!=null&&D[k][1][sel[k]][2],u=g('cpu'),v=g('gpu'),p=g('psu'),ca=g('case');
+ const row=(name,val,max,text,over)=>`<div class="spec${over?' over':''}"><span>${name}</span><span>${text}</span><i><i style="width:${max?Math.min(100,val/max*100):0}%"></i></i></div>`;
+ const w=u||v?(u?u.w:0)+(v?v.w:0)+80:0,need=Math.round(w*1.3),len=v?Math.round(v.l*50):0,low=!!(p&&w&&p.p<need),long=!!(ca&&v&&v.l*50>ca.gl);
+ return row('功耗 / 电源',need,p?p.p:0,`${w?'约 '+w+'W':'—'} / ${p?p.p+'W':'未选'}${w?`（建议 ≥${need}W${low?'，不够':''}）`:''}`,low)
+  +row('显卡 / 限长',len,ca?ca.gl:0,`${v?len+'mm':'未选'} / ${ca?ca.gl+'mm':'未选'}${long?`（超出 ${len-ca.gl}mm）`:''}`,long)}
 function check(c){const g=k=>c[k]!=null&&D[k][1][c[k]][2],ca=g('case'),m=g('mb'),u=g('cpu'),r=g('ram'),o=g('cool'),v=g('gpu'),p=g('psu');
  if(ca&&m&&m.ff>ca.ff)return'这个机箱只装得下 M-ATX 主板';
  if(u&&m&&u.s!=m.s)return`CPU 接口是 ${u.s}，主板是 ${m.s}`;
@@ -603,22 +697,23 @@ function hasWifi(n){return/WIFI|HERO|STRIX B850-A|X870 AORUS|GODLIKE|Z790 AORUS|
 function net(){if(sel.fit==null)return'';if(hasWifi(D.mb[1][sel.mb][0]))return'wifi';return sel.wire!=null&&!lanOff?'lan':'none'}
 const NET={wifi:'Wi-Fi 已连接',lan:'有线网络已连接',none:'未联网'};
 function sync(){if(sel.case!=null&&sel.mb!=null)sel.fit=0;else delete sel.fit;if(PARTS.every(k=>sel[k]!=null))sel.wire=0;else{delete sel.wire;on=0}}
-function pick(k,i){if(!PARTS.includes(k))return;msg='';const had=sel[k]!=null;if(sel[k]===i)delete sel[k];else{msg=check({...sel,[k]:i});if(msg){ui();return}sel[k]=i}
+function pick(k,i){if(!PARTS.includes(k))return;msg='';const had=sel[k]!=null;window.usedDrop&&usedDrop(k);if(sel[k]===i)delete sel[k];else{msg=check({...sel,[k]:i});if(msg){ui();return}sel[k]=i}
  sync();draw();panel();if(obj[k]&&!had)obj[k].position.z+=5;ui()}
 let query='',only=true,band='';
-const show=(p,i)=>match(p)&&(!query||p[0].toLowerCase().includes(query))&&(!only||sel[tab]===i||!check({...sel,[tab]:i}));
+const show=(p,i)=>match(p)&&(!p[2].old||sel[tab]===i&&!(window.usedOf&&usedOf(tab)))&&(!query||p[0].toLowerCase().includes(query))&&(!only||sel[tab]===i||!check({...sel,[tab]:i}));
 function head(p){const a=D[tab][1].map(v=>v[1]).sort((x,y)=>x-y),b=p[1]<=a[a.length/3|0]?'入门价位':p[1]<=a[a.length*2/3|0]?'主流价位':'高端价位';if(b==band)return'';band=b;return`<h4>${b}</h4>`}
 function ui(){
  $('tabs').innerHTML=PARTS.map((k,n)=>`<button data-t="${k}" aria-pressed="${k==tab}" class="${sel[k]!=null?'done':''}"><i>${sel[k]!=null?'✓':n+1}</i>${D[k][0]}</button>`).join('');
  band='';$('list').innerHTML=D[tab][1].map((p,i)=>[p,i]).filter(([p,i])=>show(p,i)).sort((x,y)=>(x[0][1]-y[0][1])*dir).map(([p,i])=>{const a=p[2],info={case:`${a.ff==2?'ATX':'M-ATX'}，显卡≤${a.gl}mm，开机键在${['顶部前端','前面板上方','侧面底座','顶部后端'][a.btn??D.case[1].indexOf(p)]}`,mb:`${a.s}，DDR${a.r}，${a.ff==2?'ATX':'M-ATX'}，${hasWifi(p[0])?'带 WiFi':'无 WiFi，接网线'}`,cpu:`${a.s}，约 ${a.w}W`,cool:`压 ${a.tdp}W，高 ${a.h}mm`,ram:`DDR${a.r}`,gpu:`约 ${a.w}W`,psu:`${a.p}W`}[tab];
-  return head(p)+`<button data-i="${i}" aria-pressed="${sel[tab]===i}" style="--c:#${(a.c??0x0e8f80).toString(16).padStart(6,'0')}" class="${p[1]?'':'wide'}">${a.ai?'<em>AI</em>':a.old?'<em style="background:#8a6d3b;color:#fff">老旧</em>':''}<strong>${p[0]}</strong><small>${a.d||info||''}</small>${p[1]?`<b>¥${p[1]}${a.single?`<small>×${ramQty} 共 ${a.gb*ramQty}GB，¥${p[1]*ramQty}</small>`:''}</b>`:''}</button>`}).join('');
+  return head(p)+`<button data-i="${i}" aria-pressed="${sel[tab]===i&&!(window.usedOf&&usedOf(tab))}" style="--c:#${(a.c??0x0e8f80).toString(16).padStart(6,'0')}" class="${p[1]?'':'wide'}">${a.ai?'<em>AI</em>':a.old?'<em style="background:#8a6d3b;color:#fff">老旧</em>':''}<strong>${p[0]}</strong><small>${a.d||info||''}</small>${p[1]?`<b>¥${p[1]}${a.single?`<small>×${ramQty} 共 ${a.gb*ramQty}GB，¥${p[1]*ramQty}</small>`:''}</b>`:''}</button>`}).join('');
+  if(window.usedCards)$('list').insertAdjacentHTML('afterbegin',usedCards());
  const all=D[tab][1],brands=[...new Set(all.map(p=>brandOf(p[0])))].sort((a,b)=>(a=='其他')-(b=='其他')||a.localeCompare(b,'zh'));
- $('filter').hidden=!all[0][1];$('filter').innerHTML=[['','全部'],['new','全新'],['used','二手']].map(([v,t])=>`<button data-c="${v}" aria-pressed="${cond==v}">${t}</button>`).join('')+`<select aria-label="品牌"><option value="">全部品牌</option>${brands.map(b=>`<option${b==brand?' selected':''}>${b}</option>`).join('')}</select>`;
+ $('filter').hidden=!all[0][1];$('filter').innerHTML=[['new','全新'],['used','二手']].map(([v,t])=>`<button data-c="${v}" aria-pressed="${cond==v}">${t}</button>`).join('')+`<select aria-label="品牌"><option value="">全部品牌</option>${brands.map(b=>`<option${b==brand?' selected':''}>${b}</option>`).join('')}</select>`;
  if(tab=='ram')$('filter').insertAdjacentHTML('beforeend',`<div style="width:100%;display:flex;gap:6px;align-items:center"><select id="cap" aria-label="单条容量"><option value="0">全部容量</option>${[1,2,4,8,16,32,64,128].map(n=>`<option value="${n}"${cap==n?' selected':''}>单条 ${n}GB</option>`).join('')}</select>数量${[1,2,4].map(n=>`<button data-q="${n}" aria-pressed="${ramQty==n}">×${n}</button>`).join('')}</div>`);
  if(!$('list').children.length)$('list').innerHTML='<p class="wide">没有符合条件的配件，换个成色或品牌试试。</p>';
  $('sort').textContent=`价格：${dir>0?'从低到高':'从高到低'}（${D[tab][1].filter(show).length} 款）`;$('sort').hidden=!D[tab][1][0][1];
  const done=K.every(k=>sel[k]!=null);if(!done)on=0;ui.ok=done;$('pow').textContent=on?'关机':'开机';
- $('sum').innerHTML=`<b>合计 ¥${K.reduce((t,k)=>t+(sel[k]!=null?cost(k):0),0)}</b><div class="bad" role="status">${msg}</div>${PARTS.some(k=>sel[k]==null)&&sel[tab]!=null?`<button id="next" style="display:block;width:100%;margin:6px 0">下一步：选${D[PARTS.find(k=>sel[k]==null)][0]}</button>`:''}<small>${done?'装机完成，按空格键开机':`还差 ${PARTS.filter(k=>sel[k]==null).length} 件，顺序随意。再点一次已选配件可单独拆下。`}</small><details><summary>懒得挑？用一键主题</summary><div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">${Object.keys(PRE).map(n=>`<button data-pre="${n}">${n}</button>`).join('')}</div></details><small>价格、尺寸、功耗为粗略参考值，模型为示意造型。</small>`}
+ $('sum').innerHTML=`${specBar()}<b>合计 ¥${K.reduce((t,k)=>t+(sel[k]!=null?cost(k):0),0)}</b><div class="bad" role="status">${msg}</div>${PARTS.some(k=>sel[k]==null)&&sel[tab]!=null?`<button id="next" style="display:block;width:100%;margin:6px 0">下一步：选${D[PARTS.find(k=>sel[k]==null)][0]}</button>`:''}<small>${done?'装机完成，按空格键开机':`还差 ${PARTS.filter(k=>sel[k]==null).length} 件，顺序随意。再点一次已选配件可单独拆下。`}</small><details><summary>懒得挑？用一键主题</summary><div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">${Object.keys(PRE).map(n=>`<button data-pre="${n}">${n}</button>`).join('')}</div></details><small>价格、尺寸、功耗为粗略参考值，模型为示意造型。</small>`}
 $('sum').onclick=e=>{if(e.target.dataset.pre){clearInterval(timer);theme(e.target.dataset.pre);return}if(e.target.id=='next'){tab=PARTS.find(k=>sel[k]==null)||tab;brand='';query=$('q').value='';msg='';ui()}};
 $('list').insertAdjacentHTML('beforebegin','<button id="sort"></button>');$('sort').onclick=()=>{dir=-dir;ui()};
 $('sort').insertAdjacentHTML('beforebegin','<div id="filter"></div>');
@@ -638,7 +733,7 @@ const PRE={'童年老爷机':['米色','G41','E5700','酷鱼','DDR2','幽灵','�
 '樱花粉':['樱花粉','吹雪','9800X3D','990 PRO','皇家戟','GL360','G8 850W','iGame']};
 function theme(n){reset();const c={fit:0,wire:0};['case','mb','cpu','ssd','ram','cool','psu','gpu'].forEach((k,i)=>c[k]=D[k][1].findIndex(v=>v[0].includes(PRE[n][i])));
  for(const k of PARTS){tab=k;pick(k,c[k])}tab='case';ui()}
-function reset(){clearInterval(timer);for(const k in sel)delete sel[k];hist.length=0;on=0;msg='';tab='case';lanOff=false;draw();panel();ui()}
+function reset(){window.usedOff&&usedOff();clearInterval(timer);for(const k in sel)delete sel[k];hist.length=0;on=0;msg='';tab='case';lanOff=false;draw();panel();ui()}
 $('clr').onclick=reset;
 $('auto').onclick=()=>{reset();const c={case:0,mb:2,cpu:2,ssd:0,ram:2,cool:3,fit:0,psu:3,gpu:3,wire:0};let n=0;timer=setInterval(()=>{const k=K[n++];if(k){tab=k;pick(k,c[k])}else clearInterval(timer)},700)};
 
@@ -658,21 +753,22 @@ el.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o){el.style.cursor=onBtn(e
 el.onwheel=e=>{e.preventDefault();dist=Math.max(2.5,Math.min(60,dist*(1+e.deltaY*.001)))};
 new ResizeObserver(()=>{const w=$('v').clientWidth,h=$('v').clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}).observe($('v'));
 const depth={wire:6,fit:0,mb:1,cpu:3,cool:7,ram:4,gpu:5,ssd:3,psu:4},bb=new THREE.Box3;
-function loop(t){requestAnimationFrame(loop);
+let lastF=0;function loop(t){requestAnimationFrame(loop);if(gfx.fps&&t){const iv=1000/gfx.fps,d=t-lastF;if(d<iv-1)return;lastF=d>iv*2?t:lastF+iv}
  for(const k in obj){const o=obj[k],h=o.userData.home;o.position.z+=(h.z+(ex?depth[k]:0)-o.position.z)*.12;o.visible=(!solo||k==tab)&&!(ex&&(k=='wire'||k=='cool'&&D.cool[1][sel.cool][2].t=='aio'&&!solo))}
  cs.visible=!solo&&(sel.mb==null||sel.fit!=null);floor.visible=false;
  const aim=new THREE.Vector3;if(solo&&obj[tab])bb.setFromObject(obj[tab]).getCenter(aim);if(scr&&!solo)aim.set(mon.position.x,mon.position.y+2.25+mon.userData.h/2,0);if(!solo){if(sel.case==null&&!scr)aim.set(11,-1,0);aim.add(mv)}look.lerp(aim,.15);
  const d=scr&&!solo?dist*mw/24*Math.max(1,1.5/C.aspect):dist*Math.max(1,.9/C.aspect)*(sel.case==null&&!solo?1.55:1);
  C.position.set(Math.sin(th)*Math.cos(ph),Math.sin(ph),Math.cos(th)*Math.cos(ph)).multiplyScalar(d).add(look);if(!solo&&C.position.y<-5)C.position.y=-5;C.lookAt(look);
  if(btn){const u=btn.userData;u.cap.position.y=performance.now()-pressed<180?.02:.08;u.led.position.y=u.cap.position.y+.09;u.led.material.emissive.setHex(on?0x33bbff:0x000000)}
- if(on)fans.forEach(f=>f.rotation.z+=.3);
- pcTick(t);ambience(t);R.render(S,C);bloomRender()}
+ if(on)fans.forEach(f=>f.rotation.z+=.3*(f.userData.speed||1));
+ pcTick(t);ambience(t);window.fx2&&fx2(t);R.render(S,C);bloomRender();window.fx3&&fx3()}
 // ── RGB 光晕：单独渲染灯珠（其他物体涂黑以保留遮挡），模糊后叠加到画面上
 const BLOOM={strength:1.1,radius:.1};
 let bloomFx;
-const gfx={bloom:false,hd:false};
+const gfx={bloom:false,q:1,res:1,fps:0,snd:true,amb:true,beat:true,flow:0};
+try{Object.assign(gfx,JSON.parse(localStorage.getItem('gfx2')))}catch(e){}
 // 每次更新后先采用省电默认值，玩家可在设置中重新开启高清与光晕。
-const applyHd=()=>R.setPixelRatio(gfx.hd?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1));
+const applyHd=()=>R.setPixelRatio(Math.min(gfx.res||devicePixelRatio,R.capabilities.maxTextureSize/Math.max(innerWidth,innerHeight)));
 applyHd();
 function bloomRender(){if(!gfx.bloom||!THREE.UnrealBloomPass||!U.on.value||!rgb.length)return;
  if(!bloomFx){const size=new THREE.Vector2,rt=new THREE.WebGLRenderTarget(2,2),pass=new THREE.UnrealBloomPass(new THREE.Vector2(2,2),BLOOM.strength,BLOOM.radius,0),
@@ -698,10 +794,10 @@ const MON=[['24英寸 1080p 165Hz',24,1920,1080,165,1],['27英寸 2K 180Hz',27,2
 const GAME=[['黑神话：悟空',65,140,0,8],['赛博朋克 2077',85,130,0,8],['三角洲行动',150,190,0,8],['CS2',300,300,0,4],['艾尔登法环（锁60）',130,160,60,6],['原神（锁60）',200,180,60,4],['鸣潮',110,120,0,8],['永劫无间',120,160,0,6],['无畏契约',420,380,0,4],['英雄联盟',450,330,0,2],['DOTA2',260,210,0,4],['守望先锋2',240,280,0,4],
 ['PUBG 绝地求生',150,170,0,8],['APEX 英雄',180,210,0,8],['使命召唤 黑色行动6',105,150,0,8],['GTA V 增强版',120,140,0,8],['荒野大镖客2',80,125,0,6],['地平线 西之绝境',85,120,0,8],['怪物猎人：荒野',55,80,0,10],['星空',65,75,0,8],['微软飞行模拟 2024',60,65,0,12]];
 const GS=[100,125,220,230,280,420,440,90,130,185,250],CS=[100,125,180,135,150,105,130,135,182,145],R23=[11000,15000,23000,25000,42000,12300,13500,17000,42000,36000];
-const MOUSE=[['办公有线鼠标 ¥29',0x6b6f76],['游戏鼠标 ¥199',0x2aa59c],['旗舰无线鼠标 ¥899',0xf2f2f2]];
-const KEYB=[['薄膜键盘 ¥49',0x55585e],['机械键盘 ¥299',0x3a3e45],['客制化键盘 ¥1299',0xe8dcc4]];
+const MOUSE=[['办公有线鼠标 ¥29',0x6b6f76],['游戏鼠标 ¥199',0x2aa59c],['旗舰无线鼠标 ¥899',0xf2f2f2],['Logitech G Pro X Superlight ¥799',0xf1f2f4]];
+const KEYB=[['薄膜键盘 ¥49',0x55585e],['机械键盘 ¥299',0x3a3e45],['客制化键盘 ¥1299',0xe8dcc4],['AULA F75 ¥359',0xeef0f3]];
 // 名称、低切、高切、中频染色dB、失真、底噪、单声道、音箱高度、说明
-const SPK=[['USB 小喇叭 ¥39',420,4200,10,6,.012,1,1.1,'单声道，没低音，发闷、破音、有底噪'],['入门 2.0 音箱 ¥199',160,9000,5,1.8,.003,0,1.9,'低音少，高频发暗，略有失真'],['书架音箱 ¥699',70,15000,2,0,0,0,2.8,'比较均衡，只差一点两头'],['监听音箱 ¥2499',0,0,0,0,0,0,3.6,'原音频直出'],['黑色铜盆书架箱 ¥999',0,0,0,0,0,0,3.4,'两分频书架箱，原音频直出']];
+const SPK=[['USB 小喇叭 ¥39',420,4200,10,6,.012,1,1.1,'单声道，没低音，发闷、破音、有底噪'],['入门 2.0 音箱 ¥199',160,9000,5,1.8,.003,0,1.9,'低音少，高频发暗，略有失真'],['书架音箱 ¥699',70,15000,2,0,0,0,2.8,'比较均衡，只差一点两头'],['监听音箱 ¥2499',0,0,0,0,0,0,3.6,'原音频直出'],['MR5 ¥999',0,0,0,0,0,0,3.4,'按房间补偿实测曲线调音：低频 44Hz、91Hz 突出，中高频略有起伏',[["highpass",52,10.31,0],["highpass",60,-10.0,0],["peaking",42,5.62,15.0],["peaking",54,3.76,-9.5],["peaking",91,6.25,15.0],["peaking",158,2.68,10.9],["peaking",166,4.61,-11.6],["peaking",315,14.0,-1.2],["peaking",410,10.21,-2.2],["peaking",496,8.68,2.4],["peaking",593,8.74,-1.7],["peaking",782,14.0,-3.2],["peaking",1184,6.39,-1.6],["peaking",1870,8.93,0.3],["peaking",3926,4.1,2.2],["peaking",6011,2.72,-2.0],["peaking",8594,0.5,2.4],["peaking",12605,2.89,1.6],["peaking",19561,0.64,1.8]]],['AsciLab F6B ¥5999',0,0,0,0,0,0,3.7,'按实测室内响应调音（已扣除自然下倾）：中高频平直，低频约 50Hz 起明显衰减',[["highpass",86,-1.8,0],["highpass",35,3.82,0],["peaking",61,1.37,1.3],["peaking",75,3.42,0.7],["peaking",152,8.0,-0.3],["peaking",225,1.17,-0.6],["peaking",445,4.73,0.9],["peaking",686,7.12,1.4],["peaking",1103,7.75,-0.7],["peaking",2600,0.4,-0.7],["peaking",3104,2.37,0.6],["peaking",5035,2.67,0.9],["peaking",9662,1.62,0.8],["peaking",15644,1.7,1.0]],.7]];
 let msi=0,kbi=0,spi=0,mi=0,gi=0,job='off',t0=0,os=null,infected=[],scr=0,mw=12,last=0;
 const mon=new THREE.Group;S.add(mon);const sc=document.createElement('canvas');sc.width=2048;sc.height=1152;const x=sc.getContext('2d');x.scale(2,2);const tex=new THREE.CanvasTexture(sc);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=R.capabilities.getMaxAnisotropy();
 // 款式：名称、边框、下巴、背壳色。换分辨率时套用默认款式，也可手动切换
@@ -727,10 +823,15 @@ function buildMon(){mon.clear();const m=MON[mi],wide=m[2]/m[3]>2;mw=m[1]*(wide?.
 const go=j=>{job=j;t0=performance.now();last=0;ft=[]};
 const part=k=>D[k][1][sel[k]];
 // 帧数和跑分共用的硬件修正：内存容量/单双通道/频率/代数、散热降频、显存
-function tune(b){const m=D.ram[1][b.ram],c=D.cpu[1][b.cpu][2],k=D.cool[1][b.cool][2],n=m[0],single=!!m[2].single,
+// 风道对性能和收款的影响（只算玩家手上这台，订单参考机按默认风道）
+const clampF=v=>Math.max(.85,Math.min(1.04,1-v*.01));
+function airF(b){if(!PARTS.every(k=>b[k]===sel[k]))return{c:1,g:1};const x=fanFx();return{c:clampF(x.c),g:clampF(x.g)}}
+const fanExtra=()=>Math.max(0,fanCost()-4*39);
+const airPay=()=>{const c=fanFx().c;return c<=-3?.05:c>=10?-.15:c>=4?-.08:0};
+function tune(b){const air=airF(b);const m=D.ram[1][b.ram],c=D.cpu[1][b.cpu][2],k=D.cool[1][b.cool][2],n=m[0],single=!!m[2].single,
  gig=single?m[2].gb*b.q:+(n.match(/(\d+)GB/)||[0,16])[1],one=single&&b.q==1,mt=+((n.match(/(?<!\d)([2-9]\d{3})(?!\d)/)||[])[1]||0),base=m[2].r==4?3200:6000;
  const freq=mt?Math.max(.88,Math.min(1.05,1+(mt-base)/base*.25)):1,heatK=1-Math.max(0,c.w/k.tdp-.7)*.35,cap=gig<8?.55:gig<16?.8:1;
- return{gig,one,cap,heat:heatK,cpu:freq*(one?.84:1)*(m[2].r==4?.96:1)*heatK*cap,gpu:(one?.96:1)*cap}}
+ return{gig,one,cap,heat:heatK*air.c,cpu:[1,.94,.97][gfx.flow]*freq*(one?.84:1)*(m[2].r==4?.96:1)*heatK*air.c*cap,gpu:(one?.96:1)*cap*air.g}}
 const score=b=>{const t=tune(b);return Math.round(R23[b.cpu]*t.heat*t.cap*(t.one?.97:1)*.3+GS[b.gpu]*135*t.gpu*.7)};
 function perf(b,i,mi_){const g=GAME[i],t=tune(b),res=MON[mi_][2]*MON[mi_][3]/2073600,vr=+(D.gpu[1][b.gpu][0].match(/(\d+)\s?G(B)?(?![A-Za-z0-9])/)||[0,8])[1],
  need=g[4]*(res>3?1.5:res>1.5?1.2:1),vk=vr<need?Math.max(.5,(vr/need)**1.3):1,ramk=t.gig<32&&g[4]>=10?.93:1;
@@ -748,7 +849,7 @@ function sense(t){const live=job!='off'&&sel.wire!=null,e=(t-t0)/1000;let cl=0,g
   if(job=='game'){const b=fps(gi)[1]!='显卡';cl=b?.82:.55;gl=fps(gi)[1]=='游戏锁帧'?.5:b?.68:.98}}
  const w=live?part('cpu')[2].w:0,gw=live?part('gpu')[2].w:0,cp=live?18+cl*(w-18):0,gp=live?14+gl*(gw-14):0;
  const tc=live?31+58*cp/part('cool')[2].tdp:25,tg=live?34+gl*(GT[sel.gpu]-34):25,j=()=>Math.random()-.5;
- N.ct+=(tc-N.ct)*.05+j()*.3*live;N.gt+=(tg-N.gt)*.035+j()*.2*live;N.cl=cl*100;N.gl=gl*100;N.cp=cp;N.gp=gp;
+ N.ct+=(tc+(live?[0,9,5][gfx.flow]+fanFx().c:0)-N.ct)*.05+j()*.3*live;N.gt+=(tg+(live?[0,12,6][gfx.flow]+fanFx().g:0)-N.gt)*.035+j()*.2*live;N.cl=cl*100;N.gl=gl*100;N.cp=cp;N.gp=gp;
  N.cf=live?(cl>.3?CB[sel.cpu]-cl*250:3000+cl*3000)+j()*90:0;N.gf=live?(gl>.3?GB[sel.gpu]+j()*40:210+gl*2000):0;N.fan=live?Math.max(600,(N.ct-30)*32):0;
  N.h.push([N.ct,N.gt]);if(N.h.length>120)N.h.shift();
  // 带屏散热器
@@ -770,6 +871,7 @@ function screen(t){const W=1024,H=576,e=(t-t0)/1000,say=(s,px,py,f=24,c='#fff',a
  if(job=='boot'){ring(512,200,54,(e%1.2)/1.2,'#60a5fa',8);say('正在自检',512,310,28,'#fff','center');['mb','cpu','ram','gpu'].forEach((k,i)=>{if(e>i*.7)say(part(k)[0],512,370+i*36,19,'#9ca3af','center')});if(e>4)go(os===sel.ssd?'desk':'noos')}
  else{x.fillStyle=grad(['#0b1026','#1e1b4b','#0f3a5f']);x.fillRect(0,0,W,H);
   for(const[a,b,r,c]of[[850,90,260,'#7c3aed33'],[120,480,300,'#06b6d42b']]){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+  if(job=='desk'&&window.wall)window.wall(x,W,H);
   if(job=='noos'){rr(262,190,500,190,'#ffffff14',22);say('未检测到操作系统',512,270,34,'#fff','center','600');rr(412,305,200,48,'#2563eb',12);say('安装系统',512,337,21,'#fff','center','600')}
   else if(job=='install'){const sp=+(part('ssd')[2].d.match(/读(\d+)/)||[0,5000])[1],p=e/(4+20000/sp);ring(512,235,110,p,'#38bdf8',16);say(Math.min(99,p*100|0)+'%',512,255,56,'#fff','center','600');say(p<.3?'正在准备硬盘':p<.7?'正在复制系统文件':'正在安装驱动',512,420,26,'#fff','center');say('电脑可能会重启几次（模拟）',512,460,17,'#a5b4cf','center');if(p>=1){os=sel.ssd;infected=[];go('desk')}}
   else{
@@ -808,10 +910,10 @@ function pace(t){const d=t-pt;pt=t;if(d>2&&d<100)hz+=(1000/d-hz)*.03;
  const iv=Math.max(ft.length?ft[fi++%ft.length]:16,1000/MON[mi][4],lock?1000/lock:0);
  if(nx<t-iv)nx=t;nx+=iv;screen(t)}
 function panel(){const o=(a,i)=>a.map((v,n)=>`<option value="${n}"${n==i?' selected':''}>${v[0]}</option>`).join('');
- $('pc').innerHTML=`<label>显示器 <select id="ms">${o(MON,mi)}</select></label> <label>款式 <select id="mst">${o(MST,sty)}</select></label><div><button id="see">${scr?'看主机':'看屏幕'}</button> <button data-j="install">装系统</button> <button data-j="temp">温度频率</button> <button data-j="bench">跑分</button> <button data-j="scan">查病毒</button> <button data-j="desk">回桌面</button></div><label>游戏 <select id="gs">${o(GAME,gi)}</select></label> <button data-j="game">测帧数</button><small>网络：${NET[net()]||'装好主板后显示'}</small>${net()&&net()!='wifi'&&sel.wire!=null?`<button data-net>${lanOff?'插上网线':'拔掉网线'}</button>`:''}<small id="tip">开机后可操作，结果均为模拟估算。</small>`}
+ $('pc').innerHTML=`<label>显示器 <select id="ms">${o(MON,mi)}</select></label> <label>款式 <select id="mst">${o(MST,sty)}</select></label><div><button id="see">${scr?'看主机':'看屏幕'}</button> <button id="fanpc">${$('fansnd')?.textContent||'风扇声：开'}</button></div><small>装系统、跑分、游戏等操作请直接点显示器屏幕。超频 + 双烤会积累热量，起火请及时灭火。</small><small>网络：${NET[net()]||'装好主板后显示'}</small>${net()&&net()!='wifi'&&sel.wire!=null?`<button data-net>${lanOff?'插上网线':'拔掉网线'}</button>`:''}<small id="tip">开机后可操作，结果均为模拟估算。</small>`}
 const look2=b=>{mv.set(0,0,0);scr=b;th=b?0:.45;ph=b?0:.15;dist=30;panel()};
 $('pc').onchange=e=>{ft=[];const{id,value}=e.target;if(id=='ms'){mi=+value;sty=MDEF[mi];buildMon();panel()}else if(id=='mst'){sty=+value;buildMon()}else gi=+value;last=0};
-$('pc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='see')return look2(!scr);if('net'in b.dataset){lanOff=!lanOff;last=0;return panel()}
+$('pc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='see')return look2(!scr);if(b.id=='fanpc')return $('fansnd').click();if('net'in b.dataset){lanOff=!lanOff;last=0;return panel()}
  const j=b.dataset.j,tip=m=>$('tip').textContent=m;if(!on)return tip('请先装完整机并开机');if(job=='boot'||job=='install')return tip('请等当前步骤完成');if(j!='install'&&os!==sel.ssd)return tip('请先装系统');if(j=='install'&&os===sel.ssd)return tip('系统已经装好了');look2(1);if(job!==j)trail.push(job);go(j)};
 const power=$('pow').onclick;$('pow').onclick=()=>{power();if(!on&&scr)look2(0)};
 // ── 显示器直接点击操作
@@ -903,6 +1005,83 @@ const draw1=screen;screen=function(t){draw1(t);if(!on||job!='bench')return;
  tex.needsUpdate=true};
 // ── 外设、墙插与线缆
 const per=new THREE.Group;S.add(per);const mv=new THREE.Vector3,held=new Set,caps={};let dk='';
+// ── 精细外设：AULA F75 键盘（75% 配列 80 键 + 旋钮）
+function f75(kx){const U=.56,y=-5.7,
+ rows=[['Esc','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12'],
+ ['`','1','2','3','4','5','6','7','8','9','0','-','=','Back:2','Del'],
+ ['Tab:1.5','Q','W','E','R','T','Y','U','I','O','P','[',']','\\:1.5','PgUp'],
+ ['Caps:1.75','A','S','D','F','G','H','J','K','L',';',"'",'Enter:2.25','PgDn'],
+ ['Shift:2.25','Z','X','C','V','B','N','M',',','.','/','Shift:1.75','↑','End'],
+ ['Ctrl:1.25','Win:1.25','Alt:1.25',':6.25','Alt','Fn','Ctrl','←','↓','→']],
+ tint=[0xf4f6f8,0xcde5f7,0xa5d2f3,0x7dbdef,0x5ca8ea,0x4292e5];
+ const slab=(w,d,h_,r,c,py)=>{const s=new THREE.Shape,a=w/2-r,b=d/2-r;s.absarc(a,b,r,0,Math.PI/2);s.absarc(-a,b,r,Math.PI/2,Math.PI);s.absarc(-a,-b,r,Math.PI,Math.PI*1.5);s.absarc(a,-b,r,Math.PI*1.5,Math.PI*2);
+  const g=new THREE.ExtrudeGeometry(s,{depth:h_,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:3});g.rotateX(-Math.PI/2);return add(per,g,M(c,.15,.4),kx,py,6.2)};
+ slab(9.36,3.9,.24,.22,0xeef0f3,-6.04);slab(9.08,3.62,.02,.1,0xd5dae0,-5.79);
+ rows.forEach((row,r)=>{let u=0;const z=4.62+r*U+(r?.14:0);row.forEach((k,i)=>{const[name,n]=k.length>1&&k.includes(':')?k.split(':'):[k,1],w=+n;
+  if(!r&&(i==1||i==5||i==9))u+=.33;
+  const X=kx-8*U+(u+w/2)*U;u+=w;
+  const g=new THREE.BoxGeometry(w*U-.04,.2,U-.04),p=g.attributes.position;
+  for(let v=0;v<p.count;v++)if(p.getY(v)>0){p.setX(v,p.getX(v)-Math.sign(p.getX(v))*.06);p.setZ(v,p.getZ(v)*.78-.015)}g.computeVertexNormals();
+  const cap=add(per,g,M(tint[r],.05,.55),X,y,z);
+  const cv=document.createElement('canvas');cv.width=Math.round(64*w);cv.height=64;const c=cv.getContext('2d');c.fillStyle=r<2?'#4a6580':'#fff';c.textAlign='center';c.textBaseline='middle';c.font=(name.length>1?'600 19px':'600 28px')+' system-ui';
+  if(name)c.fillText(name,cv.width/2,32);else c.fillRect(cv.width/2-28,40,56,4);
+  const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;
+  const lg=add(cap,new THREE.PlaneGeometry(w*U-.16,U*.72),new THREE.MeshBasicMaterial({map:tx,transparent:true}),0,.102,-.015);lg.rotation.x=-Math.PI/2;
+  add(per,new THREE.BoxGeometry(w*U,.012,U),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.45+.2*(X-kx+4.5)/9,.9,.65)}),X,-5.765,z);
+  const code=name.length==1&&/[A-Z]/.test(name)?'Key'+name:name=='↑'?'ArrowUp':name=='↓'?'ArrowDown':name=='←'?'ArrowLeft':name=='→'?'ArrowRight':!name?'Space':'';if(code)caps[code]=cap})});
+ const nx=kx+7.45*U,nz=4.62,silver=M(0xc9ced4,.85,.28);
+ add(per,new THREE.CylinderGeometry(.27,.29,.3,40),silver,nx,-5.6,nz);add(per,new THREE.CylinderGeometry(.21,.21,.02,40),M(0xe4e7ea,.8,.2),nx,-5.44,nz);
+ for(let i=0;i<36;i++){const a=i/36*Math.PI*2;add(per,new THREE.BoxGeometry(.018,.22,.018),silver,nx+Math.cos(a)*.282,-5.6,nz+Math.sin(a)*.282)}
+ box(per,.36,.12,.06,0x22252a,kx-2,-5.9,4.22)}
+// ── 精细外设：Logitech G Pro X Superlight 鼠标（白色无线）
+function gpx(X,Z){const L=2.9,Y=-6.05,white=M(0xf1f2f4,.05,.5),dark=M(0x55585e,.2,.6),
+ lerp=(a,t)=>{let i=1;while(i<a.length-1&&t>a[i][0])i++;const[p,u]=a[i-1],[q,v]=a[i],k=Math.min(1,Math.max(0,(t-p)/(q-p)));return u+(v-u)*k*k*(3-2*k)},
+ round=t=>Math.pow(Math.max(0,1-Math.pow(2*t-1,8)),.4),
+ hw=t=>lerp([[0,.66],[.18,.69],[.45,.63],[.72,.75],[1,.58]],t)*round(t),
+ hh=t=>lerp([[0,.42],[.18,.56],[.42,.82],[.62,.9],[.82,.76],[1,.36]],t)*round(t),
+ pt=(t,a,o=0)=>{const c=Math.cos(a),s=Math.sin(a);return new THREE.Vector3(X+(hw(t)+o)*Math.sign(c)*Math.pow(Math.abs(c),.65),Y+(s>0?(hh(t)+o)*Math.pow(s,.8):0),Z-L/2+t*L)},
+ N=56,K=48,pos=[],idx=[];
+ for(let i=0;i<=N;i++)for(let j=0;j<=K;j++){const v=pt(i/N,j/K*Math.PI*2);pos.push(v.x,v.y,v.z)}
+ for(let i=0;i<N;i++)for(let j=0;j<K;j++){const a=i*(K+1)+j,b=a+K+1;idx.push(a,a+1,b,a+1,b+1,b)}
+ const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();add(per,g,white,0,0,0);
+ const seam=f=>add(per,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length:25},(_,i)=>f(i/24))),60,.012,6),dark,0,0,0);
+ seam(k=>pt(.04+k*.4,Math.PI/2,.004));
+ seam(k=>{const a=.2+k*(Math.PI-.4);return pt(.45+.08*Math.pow(Math.cos(a),2),a,.004)});
+ // 滚轮与左侧两个侧键
+ const wz=Z-L/2+.22*L,wy=Y+hh(.22)-.04;box(per,.22,.04,.56,0x3a3d42,X,wy,wz);
+ const roller=add(per,new THREE.CylinderGeometry(.17,.17,.13,28),M(0x8d9299,.3,.7),X,wy,wz);roller.rotation.z=Math.PI/2;
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const rib=box(per,.14,.014,.03,0x4a4d52,X,wy+Math.sin(a)*.17,wz+Math.cos(a)*.17);rib.rotation.x=-a}
+ for(const[a,b]of[[.34,.46],[.48,.61]]){const q=Array.from({length:9},(_,i)=>pt(a+(b-a)*i/8,Math.PI-.5,.012));add(per,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q),32,.055,10),M(0xdfe2e6,.1,.4),0,0,0)}
+}
+// ── 精细音箱：AsciLab F6B（前：导波高音 + 网罩低音；后：椭圆被动辐射器 + 接线柱）
+function f6b(X){const W=1.9,Hh=3.7,D=2.15,zb=.5,zf=zb+D,top=-6+Hh,cy=-6+Hh/2,black=M(0x141517,.15,.65),soft=M(0x0c0c0e,.05,.85),cone=M(0x1b1c1f,.1,.9),gold=M(0xc9a24a,.9,.3);
+ const rr=(w,h_,r,S=new THREE.Shape)=>{const a=w/2,b=h_/2;S.moveTo(-a+r,-b);S.lineTo(a-r,-b);S.absarc(a-r,-b+r,r,-Math.PI/2,0);S.lineTo(a,b-r);S.absarc(a-r,b-r,r,0,Math.PI/2);S.lineTo(-a+r,b);S.absarc(-a+r,b-r,r,Math.PI/2,Math.PI);S.lineTo(-a,-b+r);S.absarc(-a+r,-b+r,r,Math.PI,Math.PI*1.5);return S},
+ ext=(S,d,m,x_,y,z,bv=.03)=>add(per,new THREE.ExtrudeGeometry(S,{depth:d,bevelEnabled:bv>0,bevelSize:bv,bevelThickness:bv,bevelSegments:3,curveSegments:32}),m,x_,y,z),
+ disc=(r,d,m,y,z,x_=X)=>{const o=add(per,new THREE.CylinderGeometry(r,r,d,48),m,x_,y,z);o.rotation.x=Math.PI/2;return o},
+ ring=(r,t,m,y,z,x_=X)=>add(per,new THREE.TorusGeometry(r,t,10,56),m,x_,y,z);
+ // 箱体与开孔前障板
+ ext(rr(W-.06,Hh-.06,.14),D-.5,black,X,cy,zb+.03);
+ const face=rr(W-.06,Hh-.06,.14),hole=new THREE.Path;const ty=top-.84;hole.absarc(0,ty-cy,.72,0,Math.PI*2,true);face.holes.push(hole);ext(face,.4,black,X,cy,zf-.43);
+ // 导波器与高音
+ const wg=add(per,new THREE.LatheGeometry([[.15,-.38],[.2,-.36],[.3,-.27],[.45,-.15],[.6,-.06],[.72,0]].map(v=>new THREE.Vector2(...v)),64),M(0x1a1b1e,.2,.5),X,ty,zf);wg.rotation.x=Math.PI/2;wg.material.side=THREE.DoubleSide;
+ ring(.725,.012,soft,ty,zf+.005);disc(.16,.02,soft,ty,zf-.39);ring(.13,.028,black,ty,zf-.34);
+ const dome=add(per,new THREE.SphereGeometry(.095,24,16),M(0x23252a,.5,.3),X,ty,zf-.37);dome.scale.z=.7;
+ box(per,.018,.36,.018,0x2a2c30,X,ty,zf-.27);box(per,.3,.014,.014,0x2a2c30,X,ty,zf-.275);
+ // 低音网罩：织物纹理
+ const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle='#17181a';c.fillRect(0,0,256,256);c.fillStyle='#050506';for(let i=0;i<256;i+=4)for(let j=0;j<256;j+=4)c.fillRect(i+(j%8?2:0),j,2,2);
+ const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;const wy=top-2.48;
+ disc(.82,.05,soft,wy,zf+.02);add(per,new THREE.CircleGeometry(.8,64),new THREE.MeshStandardMaterial({map:tx,roughness:.95}),X,wy,zf+.048);ring(.815,.018,black,wy,zf+.04);
+ // 背面椭圆被动辐射器
+ const zr=zb,py=top-1.24,stad=(w,h_)=>rr(w,h_,w/2-.001);
+ ext(stad(1.4,2.12),.04,black,X,py,zr-.04,.015);ext(stad(1.18,1.9),.015,soft,X,py,zr-.07,0);
+ const pts=stad(.98,1.7).getSpacedPoints(80).slice(0,-1).map(v=>new THREE.Vector3(X+v.x,py+v.y,zr-.08));add(per,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),160,.085,12,true),soft,0,0,0);
+ ext(stad(.84,1.56),.015,cone,X,py,zr-.085,0);const cap=add(per,new THREE.SphereGeometry(.27,32,16),cone,X,py,zr-.085);cap.scale.z=.2;
+ for(const u of[-.6,.6])for(const v of[-.7,.7]){disc(.055,.03,soft,py+v,zr-.085,X+u);ring(.035,.008,M(0x55585e,.8,.4),py+v,zr-.103,X+u)}
+ // 接线盒与镀金接线柱
+ const jy=top-3.13;ext(rr(.92,.74,.06),.04,black,X,jy,zr-.04,.012);ext(rr(.7,.46,.1),.012,soft,X,jy,zr-.07,0);
+ for(const u of[-.4,.4])for(const v of[-.31,.31])disc(.028,.02,M(0x55585e,.8,.4),jy+v,zr-.065,X+u);
+ for(const[u,col]of[[-.14,0x111111],[.14,0xb3202a]]){disc(.085,.05,gold,jy-.06,zr-.09,X+u);ring(.07,.016,M(col,.3,.5),jy-.06,zr-.12,X+u);disc(.065,.09,gold,jy-.06,zr-.16,X+u);disc(.025,.03,soft,jy-.06,zr-.215,X+u)}
+}
 function desk(){const linked=sel.wire!=null,key=[linked,mi,net(),msi,kbi,spi].join();if(key==dk)return;dk=key;per.clear();
  const mx=14+mw/2,o=mw*.32,f=-5.98,V=a=>new THREE.Vector3(...a);
  const cable=(pts,r,c)=>add(per,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V),false,'centripetal'),160,r,8),M(c,.1,.7),0,0,0);
@@ -915,14 +1094,14 @@ function desk(){const linked=sel.wire!=null,key=[linked,mi,net(),msi,kbi,spi].jo
   for(let i=0;i<4;i++)box(per,.1,.08,.04,net()?0x3ddc55:0x555555,rx-.5+i*.3,-5.72,rz+.77,0);
   if(net()=='lan'){plug([-5.03,2.3,-1.82],.34,.2,.24);cable([[-5.2,2.3,-1.82],[-5.9,2.2,-1.82],[-6.4,.6,-1.9],[-6.6,-4.6,-1.9],[-6.7,f+.15,-1.6],[rx+1.1,-5.75,rz]],.08,0xd8b21c)}}
  // 键盘
- const kx=mx;box(per,9.4,.3,3.1,0x1a1c20,kx,-5.93,6);for(const k in caps)delete caps[k];
- for(let r=0;r<4;r++)for(let c=0;c<14;c++){const n={'1,2':'KeyW','2,1':'KeyA','2,2':'KeyS','2,3':'KeyD'}[r+','+c],m=box(per,.52,.18,.55,n?0x2aa59c:KEYB[kbi][1],kx-4.2+c*.646,-5.7,4.95+r*.66);if(n)caps[n]=m;}
+ const kx=mx;for(const k in caps)delete caps[k];if(kbi==3)f75(kx);else{box(per,9.4,.3,3.1,0x1a1c20,kx,-5.93,6);
+ for(let r=0;r<4;r++)for(let c=0;c<14;c++){const n={'1,2':'KeyW','2,1':'KeyA','2,2':'KeyS','2,3':'KeyD'}[r+','+c],m=box(per,.52,.18,.55,n?0x2aa59c:KEYB[kbi][1],kx-4.2+c*.646,-5.7,4.95+r*.66);if(n)caps[n]=m;}}
  // 鼠标
- const ms=add(per,new THREE.SphereGeometry(.75,24,16),M(MOUSE[msi][1]),mx+7,-5.8,6);ms.scale.set(.8,.5,1.3);box(per,.12,.16,.4,0x2aa59c,mx+7,-5.43,5.55);
- cable([...end([-4.9,3.24,-1.82],-5.6,-4),[mx-o,f,-4],[mx-o,f,0],[mx-o,f,3],[mx-3,f+.1,4],[mx-3,-5.9,4.5]],.07,0x15171a);
- cable([...end([-4.9,3.24,-1.38],-6.1,-4.6,f+.04),[mx+o,f+.04,-4.6],[mx+o,f+.04,0],[mx+o,f+.04,3],[mx+7,f+.04,4],[mx+7,-5.8,5.05]],.07,0x2c2f34);
+ if(msi==3)gpx(mx+7,6);else{const ms=add(per,new THREE.SphereGeometry(.75,24,16),M(MOUSE[msi][1]),mx+7,-5.8,6);ms.scale.set(.8,.5,1.3);box(per,.12,.16,.4,0x2aa59c,mx+7,-5.43,5.55)}
+ if(kbi!=3)cable([...end([-4.9,3.24,-1.82],-5.6,-4),[mx-o,f,-4],[mx-o,f,0],[mx-o,f,3],[mx-3,f+.1,4],[mx-3,-5.9,4.5]],.07,0x15171a);
+ if(msi!=3)cable([...end([-4.9,3.24,-1.38],-6.1,-4.6,f+.04),[mx+o,f+.04,-4.6],[mx+o,f+.04,0],[mx+o,f+.04,3],[mx+7,f+.04,4],[mx+7,-5.8,5.05]],.07,0x2c2f34);
  // 音响
- if(spi==4){const h=3.4,w=2.1,dp=2.4,zf=.5+dp/2,copper=M(0xc07a52,.75,.3),black=M(0x0b0b0c,.2,.55),
+ if(spi==5)for(const d of[-1,1])f6b(mx+d*(mw/2+1.65));else if(spi==4){const h=3.4,w=2.1,dp=2.4,zf=.5+dp/2,copper=M(0xc07a52,.75,.3),black=M(0x0b0b0c,.2,.55),
   disc=(r,m,X,Y,z)=>add(per,new THREE.CircleGeometry(r,40),m,X,Y,z),ring=(r,t,X,Y,z)=>add(per,new THREE.TorusGeometry(r,t,12,40),black,X,Y,z),
   dome=(r,m,X,Y,z)=>{add(per,new THREE.SphereGeometry(r,28,16),m,X,Y,z).scale.z=.45};
   for(const d of[-1,1]){const X=mx+d*(mw/2+1.7),ty=-6+h*.76,wy=-6+h*.39;box(per,w,h,dp,0x17171a,X,-6+h/2,.5);
@@ -976,7 +1155,7 @@ $('light').onclick=()=>{mode=(mode+1)%3;light()};
 function ambience(t){room.visible=!solo;const hue=(t/6000)%1;
  strip.visible=false;
  // 关灯后：印字等不受光的贴图也要变暗，只有屏幕保持亮度
- S.traverse(o=>{const m=o.material;if(m&&m.isMeshBasicMaterial&&m.map&&m.map!==tex&&m.map!==lcd&&!o.userData.lit)m.color.setScalar(mode==2?.015:1);if(m&&m.isMeshStandardMaterial&&m.emissive.r+m.emissive.g+m.emissive.b>0&&!rgb.includes(m))m.emissiveIntensity=on?1:0});
+ S.traverse(o=>{const m=o.material;if(m&&m.isMeshBasicMaterial&&m.map&&m.map!==tex&&m.map!==lcd&&m.toneMapped&&!o.userData.lit)m.color.setScalar(mode==2?.015:1);if(m&&m.isMeshStandardMaterial&&m.emissive.r+m.emissive.g+m.emissive.b>0&&!rgb.includes(m))m.emissiveIntensity=on?1:0});
  wash.forEach(l=>l.intensity=0);
  rgbTick(t);
  screenGlow.position.set(mon.position.x,-1,2.5);screenGlow.intensity=on&&mode&&!solo?(mode==2?1.8:.9):0}
@@ -984,15 +1163,15 @@ const caseGlow=new THREE.PointLight(0xffffff,0,20,2);caseGlow.position.set(0,-1,
 light();
 // ── RGB 灯效引擎：按像素着色，每个灯区可单独选效果
 const FX=['彩虹波浪','旋转光环','彗星追逐','呼吸换色','流星雨','火焰','极光','赛博霓虹','星空闪烁','雷暴','音乐律动','温度感应','纯色常亮','红蓝对撞','关灯'];
-const ZONES={case:'机箱风扇与灯条',cool:'CPU 散热器',ram:'内存',gpu:'显卡',mb:'主板'};
-const MIX={case:1,cool:2,ram:4,gpu:7,mb:6};
-const PACK={'混搭':MIX,'冰与火':{case:5,cool:4,ram:5,gpu:13,mb:5},'深海':{case:6,cool:6,ram:4,gpu:6,mb:3},'夜店':{case:10,cool:13,ram:10,gpu:7,mb:8}};
-const U={t:{value:0},on:{value:0},br:{value:1},temp:{value:40},c:{value:new THREE.Color('#00d8ff')}},E={};
+const ZONES={case:'机箱风扇与灯条',cool:'CPU 散热器',ram:'内存',gpu:'显卡',mb:'主板',psu:'电源'};
+const MIX={case:1,cool:2,ram:4,gpu:7,mb:6,psu:1};
+const PACK={'混搭':MIX,'冰与火':{case:5,cool:4,ram:5,gpu:13,mb:5,psu:13},'深海':{case:6,cool:6,ram:4,gpu:6,mb:3,psu:6},'夜店':{case:10,cool:13,ram:10,gpu:7,mb:8,psu:8}};
+const U={mu:{value:0},bt:{value:0},hu:{value:0},t:{value:0},on:{value:0},br:{value:1},temp:{value:40},c:{value:new THREE.Color('#00d8ff')}},E={};
 let speed=1,zone='all',fxT=0;for(const k in ZONES)E[k]={value:MIX[k]};
 try{const v=JSON.parse(localStorage.getItem('rgbfx'));if(v){for(const k in E)if(v.e[k]>=0&&v.e[k]<FX.length)E[k].value=v.e[k];speed=+v.s||1;U.br.value=+v.b||1;U.c.value.set(v.c)}}catch(e){}
 const saveFx=()=>{try{localStorage.setItem('rgbfx',JSON.stringify({e:Object.fromEntries(Object.keys(E).map(k=>[k,E[k].value])),s:speed,b:U.br.value,c:'#'+U.c.value.getHexString()}))}catch(e){}};
 const GLSL=`
-uniform float uT,uOn,uBr,uTemp,uE,uRing;uniform vec3 uC;varying vec3 vW,vL;
+uniform float uT,uOn,uBr,uTemp,uE,uRing;uniform float uMu,uBt,uHu;uniform vec3 uC;varying vec3 vW,vL;
 vec3 hue(float h){return clamp(abs(fract(h+vec3(0.,.6667,.3333))*6.-3.)-1.,0.,1.);}
 float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+1.),f.x),f.y);}
@@ -1015,10 +1194,13 @@ vec3 fx(){
  if(uE<13.5){float x=sin(t*1.8)*3.,d=(vW.x+vW.y*.4)-x;return mix(vec3(1.,.02,.05),vec3(0.,.2,1.),step(0.,d))+vec3(1.)*exp(-d*d*6.);}
  return vec3(0.);
 }`;
+function beatMix(){return `vec3 gc=max(fx(),0.);
+ if(uE>9.5&&uE<10.5)gc=hue(uHu+vW.y*.04)*(uMu>.5?.1+uBt*1.6:.22);
+ vec3 totalEmissiveRadiance = pow(gc,vec3(1.9))*2.4*uBr*uOn;`}
 function patch(m,z){if(m.userData.zone)return;m.userData.zone=z;m.emissive.setHex(0);
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uT:U.t,uOn:U.on,uBr:U.br,uTemp:U.temp,uC:U.c,uE:E[z],uRing:{value:m.userData.ring||0}});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uT:U.t,uOn:U.on,uBr:U.br,uTemp:U.temp,uC:U.c,uMu:U.mu,uBt:U.bt,uHu:U.hu,uE:E[z],uRing:{value:m.userData.ring||0}});
   sh.vertexShader='varying vec3 vW,vL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position;vW=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=GLSL+'\n'+sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse*(1.-.85*uOn), opacity );').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = pow(max(fx(),0.),vec3(1.9))*2.4*uBr*uOn;')};
+  sh.fragmentShader=GLSL+'\n'+sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse*(1.-.85*uOn), opacity );').replace('vec3 totalEmissiveRadiance = emissive;',beatMix())};
  m.needsUpdate=true}
 // 灯光映到周围的颜色（与各效果的主色一致）
 const tint=new THREE.Color;
@@ -1033,8 +1215,9 @@ function rgbTick(t){const dt=Math.min(.1,(t-fxT)/1000);fxT=t;U.t.value=(U.t.valu
 $('light').insertAdjacentHTML('beforebegin','<button id="fxbtn" aria-expanded="false">RGB 灯效</button>');
 // ── 设置面板：画质开关（自动保存）
 document.head.insertAdjacentHTML('beforeend','<style>#opt{position:absolute;right:12px;top:60px;z-index:9;width:240px;max-width:calc(100% - 24px);padding:12px 14px;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:14px;box-shadow:0 10px 30px #0006}#opt[hidden],body.settle #opt{display:none}#opt label{display:flex;gap:8px;align-items:center;padding:6px 0}#opt small{display:block;color:var(--mu)}</style>');
-$('v').insertAdjacentHTML('beforeend',`<div id="opt" hidden><label><input type="checkbox" data-k="bloom"> RGB 光晕</label><label><input type="checkbox" data-k="hd"> 高清渲染</label><small>省电模式默认开启。开启高清或 RGB 光晕会增加显卡负载。</small></div>`);
-for(const c of $('opt').querySelectorAll('input')){c.checked=!!gfx[c.dataset.k];c.onchange=()=>{gfx[c.dataset.k]=c.checked;applyHd();try{localStorage.setItem('gfx',JSON.stringify(gfx))}catch(e){}}}
+{const sl=(k,t,a)=>`<label>${t}<select data-k="${k}">${a.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>`,ck=(k,t)=>`<label><input type="checkbox" data-k="${k}"> ${t}</label>`;
+$('v').insertAdjacentHTML('beforeend',`<div id="opt" hidden style="max-height:70%;overflow:auto">${sl('q','画质',[[0,'低（无阴影）'],[1,'中'],[2,'高'],[3,'超高']])}${sl('res','渲染精度',[[.75,'省电 0.75×'],[1,'标准 1×'],[0,'屏幕原生'],[2,'高 2×'],[3,'超高 3×'],[4,'极致 4×']])}${sl('fps','帧率上限',[[30,'30'],[60,'60'],[90,'90'],[120,'120'],[144,'144'],[0,'不限']])}${ck('bloom','RGB 光晕')}${ck('amb','屏幕氛围灯')}${sl('flow','机箱风道',[[0,'前进后出（正确）'],[1,'装反了'],[2,'全部往里吹']])}<small>超高和极致精度很吃显卡，卡顿时请调低。帧率最高不超过显示器刷新率。</small></div>`)}
+for(const c of $('opt').querySelectorAll('[data-k]')){const k=c.dataset.k,b=c.type=='checkbox';c[b?'checked':'value']=b?!!gfx[k]:gfx[k];c.onchange=()=>{gfx[k]=b?c.checked:+c.value;if(k=='q'){gfx.bloom=gfx.q>1;$('opt').querySelector('[data-k=bloom]').checked=gfx.bloom}applyHd();window.applyQ&&applyQ();try{localStorage.setItem('gfx2',JSON.stringify(gfx))}catch(e){}}}
 // 右上角的栏在后面的脚本里才创建，等页面读完再放按钮
 addEventListener('DOMContentLoaded',()=>{document.querySelector('#dock>div').insertAdjacentHTML('afterbegin','<button id="optbtn" aria-expanded="false">设置</button>');
  $('optbtn').onclick=()=>{const o=$('opt');o.hidden=!o.hidden;$('optbtn').setAttribute('aria-expanded',!o.hidden);if(!o.hidden&&!$('cfg').hidden)$('price').click()}});
@@ -1058,16 +1241,18 @@ $('theme').onclick=()=>{const dark=de.dataset.theme?de.dataset.theme=='dark':mat
 {const gear=$('gear'),opt=(a,v)=>a.map((x,i)=>`<option value="${i}"${i==v?' selected':''}>${x[0]}</option>`).join('');
 gear.innerHTML=`<div class="two"><label class="pick">鼠标<select id="msel">${opt(MOUSE,msi)}</select></label><label class="pick">键盘<select id="ksel">${opt(KEYB,kbi)}</select></label></div><label class="pick">音响<select id="ssel">${opt(SPK,spi)}</select></label><small id="sinfo"></small><h3>音乐播放器</h3><label class="file">选择本地音乐（可多选）<input type="file" id="mfile" accept="audio/*" multiple></label><select id="mlist" aria-label="播放列表"></select><audio id="au" controls style="width:100%"></audio><small id="mtip"></small>`;
 const au=$('au'),list=$('mlist');let ac,src,hiss,hg,vsrc,nodes=[],files=[];
-const wire=()=>{const[,hp,lp,box_,drive,noise,mono,,info]=SPK[spi];$('sinfo').textContent=info;if(!ac)return;
- src.disconnect();nodes.forEach(n=>n.disconnect());nodes=[];hg.gain.value=au.paused&&(!vsrc||vsrc.mediaElement.paused)?0:noise;
+const wire=()=>{const[,hp,lp,box_,drive,noise,mono,,info,eq,pre=.355]=SPK[spi];$('sinfo').textContent=info;if(!ac)return;
+ src.disconnect();src.connect(window.an);nodes.forEach(n=>n.disconnect());nodes=[];hg.gain.value=au.paused&&(!vsrc||vsrc.mediaElement.paused)?0:noise;
  const add_=n=>(nodes.push(n),n),F=(type,f,g)=>{const n=add_(ac.createBiquadFilter());n.type=type;n.frequency.value=f;if(g)n.gain.value=g;return n};
  if(mono){const n=add_(ac.createGain());n.channelCount=1;n.channelCountMode='explicit'}
  if(hp){F('highpass',hp);F('highpass',hp);F('lowpass',lp);F('lowpass',lp);F('peaking',1200,box_)}
  if(drive){const n=add_(ac.createWaveShaper());n.curve=Float32Array.from({length:1024},(_,i)=>Math.tanh(drive*(i/511.5-1))/drive*1.5)}
- let last_=src;for(const n of nodes){last_.connect(n);last_=n}last_.connect(ac.destination)};
-const init=()=>{if(ac)return;ac=new AudioContext();src=ac.createGain();ac.createMediaElementSource(au).connect(src);
+ // 房间补偿曲线：先衰减 9dB 给低频峰留余量，再逐段均衡
+  if(eq||window.abMatch)add_(ac.createGain()).gain.value=window.abMatch?.355:pre;if(eq)for(const[t,f,q,g]of eq)F(t,f,g).Q.value=q;
+  let last_=src;for(const n of nodes){last_.connect(n);last_=n}last_.connect(window.spkOut(ac))};
+const init=()=>{if(ac)return;ac=new AudioContext();src=ac.createGain();window.an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.5;ac.createMediaElementSource(au).connect(src);
  const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- hiss=ac.createBufferSource();hiss.buffer=b;hiss.loop=true;hg=ac.createGain();hg.gain.value=0;hiss.connect(hg).connect(ac.destination);hiss.start();wire()};
+ hiss=ac.createBufferSource();hiss.buffer=b;hiss.loop=true;hg=ac.createGain();hg.gain.value=0;hiss.connect(hg).connect(window.spkOut(ac));hiss.start();wire()};
 const play=i=>{if(!files[i])return;list.value=i;URL.revokeObjectURL(au.src);au.src=URL.createObjectURL(files[i]);au.play().catch(()=>{})};
 $('mfile').onchange=e=>{files=[...e.target.files];list.textContent='';files.forEach((f,i)=>list.add(new Option(f.name,i)));play(0)};
 list.onchange=()=>play(+list.value);au.onended=()=>play((+list.value+1)%files.length);
@@ -1285,7 +1470,7 @@ const kept=(o,k)=>!!o.old&&sel[k]===o.old[k]&&(k!='ram'||ramQty==o.old.q);
 // 要收钱的部分：原有配件不收，同型号内存只收多出来的几条
 const fee=(o,k)=>!o.old||sel[k]!==o.old[k]?cost(k):k=='ram'&&qtyOf(k)?cost(k)/ramQty*Math.max(0,ramQty-o.old.q):0;
 const current=()=>{const b={q:ramQty};for(const k of PARTS)if(sel[k]!=null)b[k]=sel[k];return b};
-function status(o){const b=current(),full=PARTS.every(k=>b[k]!=null),spent=PARTS.reduce((t,k)=>t+(sel[k]!=null?fee(o,k):0),0);
+function status(o){const b=current(),full=PARTS.every(k=>b[k]!=null),spent=PARTS.reduce((t,k)=>t+(sel[k]!=null?fee(o,k):0),0)+(sel.case!=null?fanExtra():0);
  const has={fps:['cpu','gpu','ram','cool'],score:['cpu','gpu','ram','cool'],ram:['ram'],ssd:['ssd'],rgb:['ram'],wifi:['mb'],brand:['cpu'],gbrand:['gpu'],matx:['mb'],aio:['cool'],air:['cool'],watt:['psu'],vram:['gpu'],fresh:PARTS,retro:['cpu','mb','ram','gpu']};
  const list=o.reqs.map(r=>[say(r),(r[0]=='white'||r[0]=='swap'?[r[1]]:has[r[0]]).every(k=>b[k]!=null)&&met(r,b)]);
  list.unshift([`花费 ¥${spent} / 预算 ¥${o.budget}`,(spent>0||!!o.old)&&spent<=o.budget]);
@@ -1324,7 +1509,9 @@ function item(o){const sub=o.end?o.end[o.end.length-1][0]:isActive(o.id)?'进行
 function screenHtml(){const z=S.biz;
  if(page=='chat'){const o=offer(cur);if(o)return`<header><button data-a="back" aria-label="返回">‹</button><b>${nameOf(o)}</b><button data-a="close" aria-label="关闭手机">✕</button></header><div class="body">${chat(o)}</div>`;page='list'}
  const top=t=>`<header><span></span><b>${t}</b><button data-a="close" aria-label="关闭手机">✕</button></header>`;
- const tabs=`<nav><button data-p="list" aria-pressed="${page=='list'}">消息</button><button data-p="hist" aria-pressed="${page=='hist'}">历史订单</button><button data-p="shop" aria-pressed="${page=='shop'}">我的店铺</button></nav>`;
+ const tabs=`<nav><button data-p="list" aria-pressed="${page=='list'}">消息</button><button data-p="hist" aria-pressed="${page=='hist'}">历史订单</button><button data-p="sold" aria-pressed="${page=='sold'}">销量榜</button><button data-p="shop" aria-pressed="${page=='shop'}">我的店铺</button></nav>`;
+ if(page=='sold'){const all=S.sold||tally(S.hist);return top('销量榜')+`<div class="body">${PARTS.map(k=>{const cat=D[k][0],a=Object.entries(all[cat]||{}).sort((x,y)=>y[1]-x[1]);if(!a.length)return'';const max=a[0][1];
+ return`<details class="deal" open><summary><b>${cat}</b> <small>共卖出 ${a.reduce((t,x)=>t+x[1],0)} 件</small></summary>${a.map(([n,c],i)=>`<small style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>${i+1}. ${n}</span><b>${c} 次</b></small><div style="height:4px;border-radius:2px;background:var(--ac);width:${c/max*100}%"></div>`).join('')}</details>`}).join('')||'<small>还没有卖出配件，交付订单后会记录在这里</small>'}</div>`+tabs}
  if(page=='hist')return top('历史订单')+`<div class="body">${(S.hist||[]).map((h,i)=>`<details class="deal" data-i="${i}"><summary><b>${h.title}</b> ${stars(h.star)}<small>${h.who} · ${new Date(h.at).toLocaleString()}<br>花费 ¥${h.spent} / 预算 ¥${h.budget}</small>${h.gain!=null?`<b style="font-size:16px;color:${h.gain>0?'#1a9d55':h.gain<0?'#e5484d':'inherit'}">${h.gain>0?'盈利 +':h.gain<0?'亏损 −':'持平 '}¥${Math.abs(h.gain)}</b>`:`<small>${h.camp?'闯关单，不结算利润':'旧记录，未保存利润'}</small>`}</summary>${h.parts.map(([k,n,c])=>`<small>${k}：${n}　¥${c}</small>`).join('')}<small>交付时显示器：${h.mon}</small></details>`).join('')||'<small>还没有完成的订单，交付后会记录在这里。</small>'}</div>`+tabs;
   if(page=='shop')return top('我的店铺')+`<div class="body"><div class="deal">资金 <b>¥${z.money}</b><small>口碑 ${z.rep} · 成交 ${z.done} 单 · 订单难度 ${diffOf('biz')}/10<br>闯关第 ${S.camp.lv} 关 · 累计 ★${S.camp.stars}</small></div>${Object.entries(UP).map(([k,[n,d]])=>`<div class="deal">${n} Lv.${z.up[k]}<small>${d}</small><button data-u="${k}"${z.up[k]>=3||z.money<upCost(k)?' disabled':''}>${z.up[k]>=3?'已满级':'升级 ¥'+upCost(k)}</button></div>`).join('')}</div>`+tabs;
  const act=S.active?S[S.active].o:null,all=[act,S.camp.o,...[...z.inbox].sort((a,b)=>b.at-a.at),...z.old].filter((o,i,a)=>o&&a.indexOf(o)==i);
@@ -1371,6 +1558,8 @@ el3.addEventListener('pointerdown',()=>{if(showcase)showcase.auto=false});
 const pow0=g('pow').onclick;g('pow').onclick=()=>{if(!showcase)pow0()};
 addEventListener('keydown',e=>{if(!showcase||['Tab','Enter'].includes(e.code))return;e.stopImmediatePropagation();if(e.code=='Escape')endShow();else if(e.code=='Space'&&!e.target.closest('#bill'))e.preventDefault()},true);
 const PRAISE=['能用就行，谢啦。','不错，和我想的差不多！','太满意了，下次还找你！'];
+window.cash=()=>S.biz.money;
+window.payFee=n=>{S.biz.money=Math.max(0,S.biz.money-n);save()};
 function give(){const m=S.active;if(!m||showcase)return;const M2=S[m],o=M2.o,st=status(o);if(!st.pass)return;
  const[who,th,pen]=SAVVY[o.sv||0],{q,low}=quality(o,current()),caught=q<th;fees=Object.fromEntries(PARTS.map(k=>[k,fee(o,k)]));fees.old=o.old?.q;const end=[['装好了，你看看。',1]];
  const star=caught?1:st.spent<=o.ref?3:st.spent<=(o.ref+o.budget)/2?2:1;
@@ -1381,12 +1570,20 @@ function give(){const m=S.active;if(!m||showcase)return;const M2=S[m],o=M2.o,st=
  if(m=='camp'){title=`第 ${M2.lv} 关过关`;M2.stars+=star;M2.lv++;
   rows=[['客户',o.who],...judged,['预算',`¥${o.budget}`],['实际花费',`¥${st.spent}`],['节省',`¥${o.budget-st.spent}`,'sum'],['累计星星',`★${M2.stars}`]];
   done=()=>{phone.hidden=false;page='list';render()}}
- else{const mk=more.bill(),buy=Math.round((st.spent+mk.diff)*(1-.04*M2.up.buy)),tip=caught?0:Math.round(o.budget*(.02*(star-1)+.08*M2.up.ad)),paid=caught?Math.round(buy*(1-cut)):o.budget,gain=paid-buy+tip+mk.saved,before=M2.rep;
+ else{const mk=more.bill(),buy=Math.round((st.spent+mk.diff)*(1-.04*M2.up.buy)),tip=caught?0:Math.round(o.budget*(.02*(star-1)+.08*M2.up.ad)),paid=caught?Math.round(buy*(1-cut)):o.budget,air=caught?0:Math.round(o.budget*airPay()),gain=paid-buy+tip+mk.saved+air,before=M2.rep;
   M2.money=Math.max(0,M2.money+gain);M2.rep=Math.max(0,M2.rep+(caught?-lost:star+M2.up.vip));M2.done++;title=`${o.who}的${KIND[o.kind]}`;const ev=more.deal(star);
   pl=gain;const d=M2.rep-before,dt=(d<0?'':'+')+d;
-  rows=[...judged,...(caught?[['原定收款',`¥${o.budget}`],['实际收款（被扣款）',`¥${paid}`,'bad']]:[['收款',`¥${o.budget}`]]),['进货成本（按行情）',`−¥${buy}`],...(mk.saved?[['库存抵扣',`+¥${mk.saved}`]]:[]),...(ev?[['特殊事件',`${ev<0?'−':'+'}¥${Math.abs(ev)}`,ev<0?'bad':'']]:[]),...(caught?[]:[['小费',`+¥${tip}`]]),['本单利润',`${gain<0?'−':''}¥${Math.abs(gain)}`,'sum'],['口碑',`${dt}（共 ${M2.rep}）`,d<0?'bad':''],['资金',`¥${M2.money}`],['累计成交',`${M2.done} 单`]];
+  rows=[...judged,...(caught?[['原定收款',`¥${o.budget}`],['实际收款（被扣款）',`¥${paid}`,'bad']]:[['收款',`¥${o.budget}`]]),...(air?[[air>0?'风道好评加价':'机器过热扣款',`${air>0?'+':'−'}¥${Math.abs(air)}`,air<0?'bad':'']]:[]),['进货成本（按行情）',`−¥${buy}`],...(mk.saved?[['库存抵扣',`+¥${mk.saved}`]]:[]),...(ev?[['特殊事件',`${ev<0?'−':'+'}¥${Math.abs(ev)}`,ev<0?'bad':'']]:[]),...(caught?[]:[['小费',`+¥${tip}`]]),['本单利润',`${gain<0?'−':''}¥${Math.abs(gain)}`,'sum'],['口碑',`${dt}（共 ${M2.rep}）`,d<0?'bad':''],['资金',`¥${M2.money}`],['累计成交',`${M2.done} 单`]];
   end.push([`${gripe}${stars(star)}`,0],[`收款 ¥${paid}，进货 ¥${buy}${caught?'':`，小费 ¥${tip}`}<br>利润 ${gain<0?'−':''}¥${Math.abs(gain)}，口碑 ${dt}`,0]);
   o.end=end;o.caught=caught;M2.old=[o,...M2.old].slice(0,4);done=()=>openChat(o.id)}
+   // 二手翻车：交付时结算
+  {const bad=window.usedDeliver?usedDeliver():[];
+   if(m!='camp'&&bad.paid){const back=Math.round(bad.paid*(1-.04*M2.up.buy));M2.money+=back;const fund=rows.find(r=>r[0]=='资金');if(fund)fund[1]=`¥${M2.money}`;rows.push(['二手件买时已付（抵扣）',`+¥${back}`])}
+   if(bad.length){const names=bad.map(u=>D[u.k][1][u.i][0]+'（'+u.why+'）').join('、');
+   if(m=='camp')rows.push(['二手件有问题',names,'bad']);
+   else{const loss=bad.reduce((t,u)=>t+D[u.k][1][u.i][1],0);M2.money=Math.max(0,M2.money-loss);M2.rep=Math.max(0,M2.rep-2*bad.length);
+    const fund=rows.find(r=>r[0]=='资金');if(fund)fund[1]=`¥${M2.money}`;rows.push(['二手件故障返赔',`−¥${loss}，口碑 −${2*bad.length}`,'bad'],['故障件',names,'bad'])}}}
+  S.sold||(S.sold=tally(S.hist));for(const k of PARTS)if(fees[k]>0)addSold(S.sold,D[k][0],label(k));
  (S.hist||(S.hist=[])).unshift({gain:pl,camp:m=='camp',at:Date.now(),title,who:o.who,star,spent:st.spent,budget:o.budget,mon:MON[mi][0],parts:PARTS.map(k=>[D[k][0],label(k),fees[k]])});S.hist=S.hist.slice(0,100);
  M2.o=null;S.active=null;nextAt=Date.now()+8000;save();
  settle(title,star,gripe,rows,done);render()}
@@ -1722,9 +1919,9 @@ sense=function(t){
     N.cl=100;N.gl=100;
     const w=part('cpu')[2].w*o.tdp,gw=part('gpu')[2].w;
     N.cp=w;N.gp=gw;
-    const targetC=36+64*w/part('cool')[2].tdp+o.temp;
+    const targetC=36+64*w/part('cool')[2].tdp+o.temp+fanFx().c;
     N.ct+=(targetC-N.ct)*0.08;
-    N.gt+=(Math.min(89,GT[sel.gpu]+8)-N.gt)*0.06;
+    N.gt+=(Math.min(95,GT[sel.gpu]+8+fanFx().g)-N.gt)*0.06;
     N.cf=CB[sel.cpu]+o.clk+(Math.random()-.5)*60;
     N.fan=Math.max(1200,(N.ct-25)*38);
     // 过热保护
@@ -1869,23 +2066,6 @@ screen=function(t){
   tex.needsUpdate=true;
 };
 
-// ── 在“使用电脑”面板中加入 BIOS、双烤、扣主板电池 按钮
-const _panel=panel;
-panel=function(){
-  _panel();
-  const pc=document.getElementById('pc');
-  const div=pc&&pc.querySelector('div');
-  if(!div)return;
-  div.insertAdjacentHTML('beforeend',
-    '<button data-j="bios">BIOS</button>'+
-    '<button data-j="stress">双烤测试</button>'+
-    '<small>玩法：超频 + 双烤会积累热量；持续高温可能起火，及时灭火可避免紧急断电。</small>'+
-    '<button id="cmosbtn">扣主板电池</button>'
-  );
-  const cb=document.getElementById('cmosbtn');
-  if(cb)cb.onclick=()=>cmosReset('已扣下主板电池，BIOS 恢复默认！');
-};
-
 // ── 键盘 Delete / F2 在自检时进入 BIOS
 addEventListener('keydown',e=>{
   if(on&&job=='boot'&&(e.code=='Delete'||e.code=='F2')){
@@ -1893,8 +2073,7 @@ addEventListener('keydown',e=>{
   }
 });
 
-// 初始补丁 panel() 按钮
-panel();
+
 })();
 </script>
 
@@ -2170,7 +2349,7 @@ while(GS.length<D.gpu[1].length){
 // ── 显示器里的「视频」和「音乐」应用
 {const au=$('au'),list=$('mlist'),vd=document.createElement('video'),vin=document.createElement('input');
 vd.playsInline=true;vd.style.cssText='display:none;position:fixed;inset:0;width:100%;height:100%;background:#000;z-index:99999;object-fit:contain';
-vin.type='file';vin.accept='video/*';vin.multiple=true;vin.hidden=true;document.body.append(vin,vd);
+vin.type='file';vin.accept='video/*';vin.multiple=true;vin.hidden=true;document.body.append(vin,vd);window.lv=vd;
 let vids=[],vi=0,verr='',mt=0,full=false,fill=false,until=0;
 const vplay=i=>{if(!vids.length)return;vi=(i+vids.length)%vids.length;verr='';URL.revokeObjectURL(vd.src);vd.src=URL.createObjectURL(vids[vi]);au.pause();vd.play().catch(()=>{});last=0};
 vin.onchange=()=>{if(!vin.files.length)return;vids=[...vin.files];vplay(0)};
@@ -2313,4 +2492,342 @@ body.noui #v canvas,body.noui video,body.noui #yt-monitor-overlay,body.noui #yt-
 // U 键：隐藏 / 显示所有界面
 addEventListener('keydown',e=>{if(e.code!='KeyU'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])'))return;document.body.classList.toggle('noui')},true);
 </script>
+<script>
+{const style='position:absolute;z-index:8;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:6px 10px;font-size:13px';
+$('v').insertAdjacentHTML('beforeend',`<div id="sv" style="${style};left:10px;bottom:10px"><select id="slot" aria-label="存档位"><option value="1">存档 1</option><option value="2">存档 2</option><option value="3">存档 3</option></select> <button id="save">存档</button> <button id="load">读档</button> <span id="svm" aria-live="polite"></span></div><div id="hud" style="${style};left:10px;bottom:60px" hidden></div>`);
+// 存档与读档
+const snap=()=>JSON.stringify({sel,ramQty,mi,sty,msi,kbi,spi,gi,mode,fc:FC,fs:FS});
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const restore=v=>{reset();for(const k in v.sel)if(D[k]&&D[k][1][v.sel[k]])sel[k]=v.sel[k];
+ ramQty=v.ramQty||1;mi=MON[v.mi]?v.mi:0;sty=MST[v.sty]?v.sty:0;gi=GAME[v.gi]?v.gi:0;msi=v.msi||0;kbi=v.kbi||0;spi=v.spi||0;mode=v.mode||0;
+ FC=FDEF();FS=SDEF();for(const k in FP){if(v.fc?.[k])FC[k]=[...v.fc[k]];const f=v.fs?.[k];if(f&&FT[f[0]]&&FCOL[f[1]])FS[k]=[...f]}
+ sync();buildMon();panel();draw();ui();light();
+ for(const[id,n]of[['msel',msi],['ksel',kbi],['ssel',spi]]){const e=$(id);if(e){e.value=n;e.dispatchEvent(new Event('change',{bubbles:true}))}}};
+const say=t=>{$('svm').textContent=t;setTimeout(()=>$('svm').textContent='',2000)};
+$('save').onclick=()=>{try{localStorage.setItem('pcsave'+$('slot').value,snap());say('已存档')}catch(e){say('浏览器不允许保存')}};
+$('load').onclick=()=>{const v=read('pcsave'+$('slot').value);if(v){restore(v);say('已读档')}else say('这个位置还没有存档')};
+const auto=read('pcauto');if(auto)restore(auto);
+let prev=snap();setInterval(()=>{const n=snap();if(n!==prev){prev=n;try{localStorage.setItem('pcauto',n)}catch(e){}}},1500);
+// 画质
+window.applyQ=()=>{const n=[512,1024,2048,4096][gfx.q];for(const[l,m]of[[L,n],[lamp,Math.min(n,2048)]]){l.castShadow=gfx.q>0;l.shadow.mapSize.set(m,m);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}};
+applyHd();applyQ();
+// 温度与噪音读数
+setInterval(()=>{const live=on&&sel.wire!=null,load=Math.max(0,(N.fan-600)/1600);
+ $('hud').hidden=!live;if(live)$('hud').textContent=`CPU ${Math.round(N.ct)}°C　显卡 ${Math.round(N.gt)}°C　噪音约 ${fanDb(load)} dB${gfx.flow?'　风道不对，温度偏高':''}`},400);
+// 屏幕氛围灯
+const cv=document.createElement('canvas');cv.width=64;cv.height=36;const cx=cv.getContext('2d'),at=new THREE.CanvasTexture(cv);
+const halo=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:at,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));halo.userData.lit=true;S.add(halo);
+const one=document.createElement('canvas').getContext('2d'),al=new THREE.PointLight(0xffffff,0,30,2);S.add(al);
+const f=new Uint8Array(512);let avg=0,pulse=0,hit=0,hue=0,amT=0;
+window.fx2=t=>{const v=window.lv,vp=v&&!v.paused&&v.readyState>1,play=window.an&&(vp||!$('au').paused);
+ const am=gfx.amb&&vp&&on&&!solo;halo.visible=!!am;al.intensity=am?1.8:0;
+ if(am){const h=mon.userData.h,y=mon.position.y+2.25+h/2;halo.position.set(mon.position.x,y,mon.position.z-.8);halo.scale.set(mw*2,h*2.2,1);al.position.set(mon.position.x,y,mon.position.z+1.5);
+  if(t-amT>80){amT=t;cx.fillStyle='#000';cx.fillRect(0,0,64,36);cx.filter='blur(6px)';cx.drawImage(v,14,8,36,20);cx.filter='none';at.needsUpdate=true;one.drawImage(v,0,0,1,1);const p=one.getImageData(0,0,1,1).data;al.color.setRGB(p[0]/255,p[1]/255,p[2]/255)}}
+ const show=play&&on&&sel.case!=null;U.mu.value=show?1:0;if(!show)return;
+ an.getByteFrequencyData(f);let e=0;for(let i=1;i<8;i++)e+=f[i]/1785;
+ if(e>avg*1.15+.03&&e>.25&&t-hit>180){hit=t;pulse=1;hue=(hue+.17)%1}avg+=(e-avg)*.05;pulse*=.88;
+ const k=Math.min(1,Math.max(pulse,e*e*.8));U.bt.value=k;U.hu.value=hue;
+ if(E.case.value==10)for(const l of[...glowL,caseGlow]){l.color.setHSL(hue,1,.55);l.intensity*=.25+k*1.8}};
+}
+</script>
+<script>
+{const place=()=>{const busy=['fx','opt','cfg'].some(i=>$(i)&&!$(i).hidden);for(const i of['sv','hud'])$(i).style.visibility=busy?'hidden':'';const v=$('v').getBoundingClientRect(),h=$('hint');let y=10;
+ const shown=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.height&&c.visibility!='hidden'&&c.display!='none'&&+c.opacity>0?r:null};
+ for(const e of[h,$('bar')]){const r=e&&shown(e);if(r&&r.left<v.left+330&&r.bottom>v.top+v.height/2)y=Math.max(y,v.bottom-r.top+8)}
+ $('sv').style.bottom=y+'px';$('hud').style.bottom=y+$('sv').offsetHeight+8+'px'};
+place();setInterval(place,300);addEventListener('click',()=>setTimeout(place));addEventListener('resize',place)}
+</script>
+<script>
+// 装机动画：零件飞入机箱，到位时“咔哒”
+{const fly={},used=[],DUR=650;let ac;
+const click=()=>{if(!ac)return;const t=ac.currentTime;
+ for(const[at,f,v]of[[0,2600,.35],[.045,1500,.5]]){const b=ac.createBuffer(1,ac.sampleRate*.03,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*.12));
+  const n=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();n.buffer=b;q.type='bandpass';q.frequency.value=f;q.Q.value=1.4;g.gain.value=v*2;n.connect(q).connect(g).connect(ac.destination);n.start(t+at)}};
+const pick0=pick;pick=function(k,i){const had=sel[k],r=pick0.apply(this,arguments);
+ if(sel[k]!=null&&sel[k]!==had){ac=ac||new AudioContext();ac.resume();fly[k]=performance.now()}return r};
+const before=window.fx2,after=window.fx3;
+window.fx2=t=>{before&&before(t);for(const k in fly){const p=(performance.now()-fly[k])/DUR,o=k=='case'?cs:obj[k];
+ if(p>=1||!o){delete fly[k];if(o)click();continue}
+ // 前 75% 快速飞近，停一下，最后用力压到位
+ const d=p<.75?.08+.92*Math.pow(1-p/.75,3):.08*(1-Math.pow((p-.75)/.25,2)),x=k=='case'?-10*d:0,y=(k=='case'?0:5*d),z=(k=='case'?0:9*d);
+ o.position.x+=x;o.position.y+=y;o.position.z+=z;used.push([o,x,y,z])}};
+window.fx3=()=>{after&&after();for(const[o,x,y,z]of used){o.position.x-=x;o.position.y-=y;o.position.z-=z}used.length=0};}
+</script>
+<style>#fans{border:1px solid var(--ln);border-radius:10px;padding:4px 12px;margin-bottom:12px;background:var(--cd)}
+#fans summary{font-weight:600;padding:4px 0}#fans .r{display:flex;align-items:center;gap:8px;margin:6px 0}#fans .r span{flex:1}
+#fans .r button{background:var(--pn);min-width:32px}#fans output{min-width:1ch;text-align:center}
+#fans .r select{flex:1;min-width:0;max-width:none;font-size:12px}#fans .all span{flex:none}#fans .sty{margin-top:-2px;padding-bottom:6px;border-bottom:1px solid var(--ln)}
+#list .col{flex-wrap:wrap}</style>
+<script>
+(()=>{const box=document.createElement('details');box.id='fans';$('tabs').before(box);
+const opts=(list,cur,label)=>Object.entries(list).map(([v,a])=>`<option value="${v}"${v==cur?' selected':''}>${label(a)}</option>`).join('');
+const styleLabel=a=>`${a[0]} ¥${a[1]}${a[3]?`（噪音${a[3]>0?'+':''}${a[3]}dB）`:''}${a[2]?' · RGB':''}${a[0].includes('带屏')?' · 带屏':''}`,colLabel=a=>a[0]+(a[1]?` +¥${a[1]}`:'');
+function show(){const open=box.open,n=fanTotal(),x=fanFx(),sg=v=>(v>0?'+':'')+Math.round(v)+'°C';
+ box.innerHTML=`<summary>机箱风扇：${n} 把，¥${fanCost()}</summary>`+(sel.case==null?'<small>请先选机箱。</small>':`<div class="r all"><span>全部设为</span><select data-s="all" data-j="0" aria-label="全部风扇款式"><option value="">款式…</option>${opts(FT,'',styleLabel)}</select><select data-s="all" data-j="1" aria-label="全部风扇颜色"><option value="">颜色…</option>${opts(FCOL,'',colLabel)}</select></div>`+Object.keys(FP).map(k=>{const m=fanMax(k),c=fanNum(k);
+ return`<div class="r"><span>${FP[k][0]}<small>${m?'最多 '+m+' 把':k=='top'?'被水冷排占用或无风扇位':'此机箱无风扇位'}</small></span><button data-k="${k}" data-d="-1" aria-label="${FP[k][0]}减少" ${c?'':'disabled'}>−</button><output>${c}</output><button data-k="${k}" data-d="1" aria-label="${FP[k][0]}增加" ${c<m?'':'disabled'}>+</button><button data-k="${k}" data-dir="1">${FC[k][1]?'🔵 进风':'🟠 出风'}</button></div>`+(c?`<div class="r sty"><select data-s="${k}" data-j="0" aria-label="${FP[k][0]}款式">${opts(FT,FS[k][0],styleLabel)}</select><select data-s="${k}" data-j="1" aria-label="${FP[k][0]}颜色">${opts(FCOL,FS[k][1],colLabel)}</select></div>`:'')}).join('')
+ +`<small>相对默认风道：CPU ${sg(x.c)}，显卡 ${sg(x.g)}。性能：CPU ${Math.round(clampF(x.c)*100)}%，显卡 ${Math.round(clampF(x.g)*100)}%。接单收款：${airPay()?(airPay()>0?'+':'')+Math.round(airPay()*100)+'%':'不加不扣'}。接单时风扇总价超过 ¥156 的部分计入花费。待机约 ${fanDb(0)} dB，高转速约 ${fanDb(1)} dB。${x.bad?'<br><span class="bad">顶部进风或底部出风与热气上升方向相反，温度更高。</span>':''}${Math.abs(x.i-x.o)>1.5?'<br>进出风不平衡，多装'+(x.i>x.o?'出':'进')+'风扇效果更好。':''}</small><label><input type="checkbox" data-a ${fanArrows?'checked':''}> 显示风向箭头</label>`);box.open=open}
+const apply=()=>{draw();ui()};
+box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(b.dataset.dir)FC[k][1]^=1;else FC[k][0]=fanNum(k)+ +b.dataset.d;apply()};
+box.onchange=e=>{const{s,j}=e.target.dataset,v=e.target.value;if(s){if(v)for(const k in FP)if(s=='all'||s==k)FS[k][j]=v;apply()}else if('a'in e.target.dataset){fanArrows=e.target.checked;apply()}};
+$('clr').addEventListener('click',()=>{FC=FDEF();FS=SDEF();apply()});
+function total(){show();if(sel.case==null)return;const c=fanCost(),b=document.querySelector('#sum>b');
+ let t=K.reduce((a,k)=>a+(sel[k]!=null?cost(k):0),0)+c;if(b)b.textContent='合计 ¥'+t;
+ $('price').textContent='配置单 ¥'+t;const last=$('cfg').lastElementChild;
+ if(last){last.lastElementChild.textContent='¥'+t;$('cfg').querySelector('.fanrow')?.remove();last.insertAdjacentHTML('beforebegin',`<p class="fanrow"><span>机箱风扇</span><b>${Object.keys(FP).filter(fanNum).map(k=>`${FP[k][0]} ${FCOL[FS[k][1]][0]}${FT[FS[k][0]][0]} ×${fanNum(k)}`).join('<br>')||'×0'}</b><span>¥${c}</span></p>`)}}
+new MutationObserver(total).observe($('sum'),{childList:true});ui()})();
+</script>
+<style>#xf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#xf:empty{display:none}#xf select{margin-left:auto}
+#xf button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 22%,var(--cd))}
+#list button[data-col]{border-top:6px solid var(--c)!important}
+#list .col{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:400;color:var(--mu)}
+#list .col i{width:14px;height:14px;border-radius:50%;background:var(--c);border:1px solid #8889}
+#list .col u{text-decoration:none;border:1px solid var(--ln);border-radius:99px;padding:0 6px}</style>
+<script>
+(()=>{const bar=document.createElement('div');bar.id='xf';$('filter').after(bar);const F={};
+const cur=()=>F[tab]||(F[tab]={});
+const screen=p=>hasScreen(tab,p);
+const rgb=p=>hasLight(tab,p);
+const plat=p=>tab=='mb'||tab=='cpu'?p[2].s:tab=='ram'?'DDR'+p[2].r:'';
+function color(p){if(tab=='cpu')return'';if(/白|吹雪/.test(p[0]))return'白色';if(/黑/.test(p[0]))return'黑色';
+ const c=p[2].c;if(c==null)return'黑色';const r=(c>>16&255)/255,g=(c>>8&255)/255,b=(c&255)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m;
+ if(l>.75)return'白色';if(l<.17)return'黑色';if(d/(1-Math.abs(2*l-1))<.2)return'灰银';
+ const h=60*(M==r?((g-b)/d+6)%6:M==g?(b-r)/d+2:(r-g)/d+4);return h<20||h>=330?'红色':h<65?'金棕':h<170?'绿色':h<260?'蓝色':'紫色'}
+const TOG={screen:['带屏幕',screen],rgb:['带 RGB',rgb],wifi:['带 WiFi',p=>tab=='mb'&&hasWifi(p[0])],aio:['只看水冷',p=>tab=='cool'&&p[2].t=='aio'],air:['只看风冷',p=>tab=='cool'&&p[2].t!='aio']};
+window.xf=p=>{const f=cur();return(!f.plat||plat(p)==f.plat)&&(!f.color||color(p)==f.color)&&Object.keys(TOG).every(k=>!f[k]||TOG[k][1](p))};
+function paint(){const f=cur(),all=D[tab][1],uniq=fn=>[...new Set(all.map(fn).filter(Boolean))].sort(),btn=(k,v,t,on)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
+ const cols=uniq(color);
+ bar.innerHTML=uniq(plat).map(v=>btn('plat',v,v,f.plat==v)).join('')+Object.keys(TOG).filter(k=>all.some(TOG[k][1])).map(k=>btn(k,1,TOG[k][0],f[k])).join('')
+  +(cols.length>1?`<select aria-label="颜色"><option value="">全部颜色</option>${cols.map(c=>`<option${f.color==c?' selected':''}>${c}</option>`).join('')}</select>`:'');
+ for(const b of $('list').querySelectorAll('button[data-i]')){const p=all[b.dataset.i],c=color(p);if(b.querySelector('.col'))continue;
+  if(c){b.dataset.col=c;if(p[2].c==null)b.style.setProperty('--c',c=='白色'?'#f2f4f6':'#2a2d31')}
+  const tags=(tab=='cool'&&window.coolTag?coolTag(p[0],p[2]):screen(p)?'<u>带屏</u>':'')+(rgb(p)?'<u>RGB</u>':'');
+  if(c||tags)b.querySelector('strong').insertAdjacentHTML('afterend',`<span class="col">${c?'<i></i>'+c:''}${tags}</span>`)}
+ const none=$('list').querySelector('p');if(none)none.textContent='没有符合条件的配件，试试取消部分筛选或“只看能装的”。'}
+bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=cur(),k=b.dataset.k,v=b.dataset.v;f[k]=k=='plat'?(f[k]==v?'':v):!f[k];if(k=='aio')f.air=0;if(k=='air')f.aio=0;ui()};
+bar.onchange=e=>{cur().color=e.target.value;ui()};
+new MutationObserver(paint).observe($('list'),{childList:true});ui()})();
+</script>
+<style>aside{position:relative}#totop{position:absolute;right:16px;z-index:8;width:40px;height:40px;padding:0;border-radius:50%;background:var(--ac);color:var(--on);border:0;font-size:18px;box-shadow:0 3px 10px #0004}#totop[hidden]{display:none}</style>
+<script>
+{const a=document.querySelector('aside'),b=document.createElement('button');b.id='totop';b.textContent='↑';b.title='回到顶部';b.setAttribute('aria-label','回到顶部');b.hidden=true;a.appendChild(b);
+const page=()=>a.querySelector('.page:not([hidden])'),upd=()=>{const p=page();b.hidden=p.scrollTop<200;if(b.hidden)return;
+ const sum=p.querySelector('#sum');b.style.bottom=(a.getBoundingClientRect().bottom-p.getBoundingClientRect().bottom+(sum?sum.offsetHeight:0)+12)+'px'};
+a.addEventListener('scroll',upd,true);document.getElementById('mode').addEventListener('click',upd);addEventListener('resize',upd);
+new MutationObserver(upd).observe(document.getElementById('build'),{childList:true,subtree:true});
+new MutationObserver(upd).observe(document.getElementById('use'),{attributes:true});
+b.onclick=()=>page().scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+</script>
+<script>
+{const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return{c,t,x:c.getContext('2d')}},SQ=mk(384,384),WD=mk(512,256);
+const paint=()=>{const cpu=Math.round(N.ct),gpu=Math.round(N.gt);for(const{c,t,x}of[SQ,WD]){const w=c.width,h=c.height;x.fillStyle='#05070a';x.fillRect(0,0,w,h);
+ if(on){x.textAlign='center';x.textBaseline='middle';const put=(label,v,cx,cy,col)=>{x.fillStyle=col;x.font='bold 36px sans-serif';x.fillText(label,cx,cy-70);x.fillStyle='#fff';x.font='bold 96px sans-serif';x.fillText(v+'°',cx,cy+5);x.fillStyle=col;x.fillRect(cx-80,cy+70,160*Math.min(1,v/100),10)};
+  if(w>h){put('CPU',cpu,w*.27,h/2,'#48d6c3');put('GPU',gpu,w*.73,h/2,'#c58bff')}else put('CPU',cpu,w/2,h/2,'#48d6c3')}t.needsUpdate=true}};
+setInterval(paint,500);window.pumpTex={sq:SQ.t,wd:WD.t};
+const kind=(name,p)=>{if(p.t!='aio')return'';if(/GL360|Elite/.test(name))return'curve';if(/龙神/.test(name))return'wide';if(/带屏/.test(p.d)||/LCD|Kraken/.test(name))return'square';return/Prism|Trinity/.test(name)?'mirror':'disc'};
+window.coolTag=(name,p)=>{const k=kind(name,p);return k?'<u>'+{curve:'曲面屏',wide:'宽屏',square:'方屏',mirror:'无限镜',disc:'圆灯环'}[k]+'</u>':''};
+const scr=(g,w,h,tex,z,y=2.6)=>add(g,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),-1.4,y,z);
+const old=B.cool;B.cool=p=>{const k=kind(p.name,p);window.fanLook=/龙神|GL360|Elite|白/.test(p.name)?'sq':/Prism|Trinity|ARGB/.test(p.name)?'inf':'';
+ window.pipeX=!k||k=='disc'?0:k=='wide'?1.05:.72;
+ let g;try{g=old(p)}finally{window.fanLook='';window.pipeX=0}
+ if(!k||k=='disc')return g;
+ for(const m of[...g.children])if(m.isMesh&&Math.abs(m.position.x+1.4)<.05&&Math.abs(m.position.y-2.6)<.05&&m.position.z<-1.1)g.remove(m);
+ const body=p.white?0xe9ebee:0x17191c,W=k=='wide'?2.1:1.45;box(g,W,1.45,.55,body,-1.4,2.6,-1.55,.6);
+ if(k=='square')scr(g,1.25,1.25,SQ.t,-1.26);
+ if(k=='wide')scr(g,1.95,1.05,WD.t,-1.26);
+ if(k=='mirror')for(const[q,z]of[[1.25,-1.26],[.9,-1.25],[.55,-1.24]])for(const d of[-1,1]){glow(box(g,q,.05,.02,0x333333,-1.4,2.6+d*q/2,z));glow(box(g,.05,q,.02,0x333333,-1.4+d*q/2,2.6,z))}
+ if(k=='curve'){const geo=new THREE.PlaneGeometry(1.4,1.9,1,40),v=geo.attributes.position,R=.3,A=R*Math.PI/2,F=1.2;
+  for(let i=0;i<v.count;i++){const d=v.getY(i)+.95;let y,z;if(d<F){y=d-.65;z=0}else if(d<F+A){const a=(d-F)/R;y=F-.65+R*Math.sin(a);z=R*(Math.cos(a)-1)}else{y=F-.65+R;z=-R-(d-F-A)}v.setXY(i,v.getX(i),y);v.setZ(i,z)}
+  add(g,geo,new THREE.MeshBasicMaterial({map:SQ.t,toneMapped:false,side:THREE.DoubleSide}),-1.4,2.6,-1.23)}
+ return g};}
+</script>
+<style>#scm{position:fixed;z-index:50;display:flex;flex-direction:column;gap:6px;width:220px;padding:12px;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px #0005}#scm[hidden]{display:none}#scm small{margin:0}</style>
+<div id="scm" hidden role="dialog" aria-label="自定义屏幕"><b></b><button data-a="pick">选择图片或 GIF</button><button data-a="reset">恢复默认</button><button data-a="close">关闭</button><small></small><input type="file" accept="image/*" hidden></div>
+<script>
+{const m=$('scm'),inp=m.querySelector('input'),note=m.querySelector('small'),NAME={mon:'显示器壁纸',sq:'水冷方屏 / 曲面屏',wd:'水冷宽屏',fan:'圆形小屏（风扇与泵头）'},SIZE={sq:[384,384],wd:[512,256],fan:[512,512]},art={},el=R.domElement;let key,down;
+const cover=(x,img,W,H)=>{const k=Math.max(W/img.width,H/img.height),w=img.width*k,h=img.height*k;x.drawImage(img,(W-w)/2,(H-h)/2,w,h)};
+const frame=a=>{let t=performance.now()%a.total;for(const f of a.frames){if((t-=f.ms)<0)return f.img}return a.frames[0].img};
+async function decode(blob){const small=async src=>{const k=Math.min(1,1024/Math.max(src.displayWidth||src.width,src.displayHeight||src.height));return createImageBitmap(src,{resizeWidth:Math.round((src.displayWidth||src.width)*k),resizeQuality:'high'})};
+ const frames=[];if(blob.type=='image/gif'&&window.ImageDecoder){const d=new ImageDecoder({data:await blob.arrayBuffer(),type:blob.type});await d.tracks.ready;await d.completed;const n=Math.min(120,d.tracks.selectedTrack.frameCount);
+  for(let i=0;i<n;i++){const{image}=await d.decode({frameIndex:i});frames.push({img:await small(image),ms:(image.duration||1e5)/1e3});image.close()}d.close()}
+ else frames.push({img:await small(await createImageBitmap(blob)),ms:1000});
+ return{frames,total:frames.reduce((t,f)=>t+f.ms,0),gif:blob.type=='image/gif'}}
+const make=(k,a)=>{if(k!='mon'){const c=document.createElement('canvas');[c.width,c.height]=SIZE[k];a.c=c;a.t=new THREE.CanvasTexture(c);a.t.encoding=THREE.sRGBEncoding}art[k]=a};
+window.wall=(x,W,H)=>{if(art.mon)cover(x,frame(art.mon),W,H)};
+const orig=k=>k=='fan'?lcd:window.pumpTex[k];
+setInterval(()=>{for(const k in art){const a=art[k];if(k=='mon')continue;const g=a.c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,a.c.width,a.c.height);if(on)cover(g,frame(a),a.c.width,a.c.height);a.t.needsUpdate=true}
+ S.traverse(o=>{const mt=o.material;if(!mt||!mt.map)return;const u=o.userData;if(!u.sk){const k=['sq','wd','fan'].find(k=>orig(k)==mt.map);if(!k)return;u.sk=k}const w=art[u.sk]?art[u.sk].t:orig(u.sk);if(mt.map!=w)mt.map=w})},80);
+// 图片存在浏览器的 IndexedDB 里
+const db=new Promise((ok,no)=>{try{const q=indexedDB.open('pc3d-screens',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=no}catch(e){no(e)}});db.catch(()=>{});
+const store=async mode=>(await db).transaction('s',mode).objectStore('s');
+for(const k in NAME)store('readonly').then(st=>{const q=st.get(k);q.onsuccess=()=>q.result&&decode(q.result).then(a=>make(k,a))}).catch(()=>{});
+const find=(cx,cy)=>{const r=el.getBoundingClientRect(),ray=new THREE.Raycaster;ray.setFromCamera({x:(cx-r.left)/r.width*2-1,y:1-(cy-r.top)/r.height*2},C);
+ for(const h of ray.intersectObjects([mon,cs,...Object.values(obj)],true)){let v=true;for(let o=h.object;o;o=o.parent)v=v&&o.visible;if(!v)continue;if(h.object.userData.sk)return h.object.userData.sk;if(h.object.material.map==tex)return'mon'}};
+const open=(cx,cy)=>{key=find(cx,cy);if(!key){m.hidden=true;return}m.querySelector('b').textContent=NAME[key];note.textContent=key=='mon'?'显示在系统桌面，图标仍可点击':'开机后显示';m.hidden=false;m.style.left=Math.min(cx,innerWidth-232)+'px';m.style.top=Math.max(8,Math.min(cy,innerHeight-m.offsetHeight-8))+'px'};
+let timer;const moved=e=>down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8;
+el.addEventListener('pointerdown',e=>{m.hidden=true;down={x:e.clientX,y:e.clientY};clearTimeout(timer);if(e.pointerType=='touch')timer=setTimeout(()=>open(down.x,down.y),600)});
+el.addEventListener('pointermove',e=>{if(moved(e))clearTimeout(timer)});for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>clearTimeout(timer));
+el.addEventListener('pointerup',e=>{if(e.button==2&&!moved(e))open(e.clientX,e.clientY)});
+m.onclick=e=>{const a=e.target.dataset.a;if(a=='close')m.hidden=true;if(a=='pick')inp.click();if(a=='reset'){delete art[key];store('readwrite').then(st=>st.delete(key)).catch(()=>{});m.hidden=true}};
+inp.onchange=async()=>{const f=inp.files[0],k=key;inp.value='';if(!f)return;note.textContent='读取中…';
+ try{const a=await decode(f);make(k,a);note.textContent=a.gif&&a.frames.length<2&&!window.ImageDecoder?'这个浏览器只能显示 GIF 第一帧':'已应用';store('readwrite').then(st=>st.put(f,k)).catch(()=>{note.textContent='已应用，但刷新后不会保留'})}catch(err){note.textContent='读不了这个文件，换一张 PNG、JPG 或 GIF'}}}
+</script>
+<style>#cab{margin-bottom:10px;padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--cd)}#cab summary{font-weight:600}#cab .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}#cab .sw button{padding:5px 2px;font-size:12px}#cab .sw i{display:block;height:8px;border-radius:4px;margin-bottom:3px}#cab select{margin-left:8px}</style>
+<script>
+{const C={black:['经典黑',[0x101010]],white:['纯白',[0xf2f3f5]],pink:['樱花粉',[0xf4a9c0,0xffffff]],blue:['冰蓝',[0x3a9bdc,0xe8f6ff]],red:['黑红',[0xc4202a,0x141414]],purple:['暗夜紫',[0x6d3fd1,0x17141f]],mint:['薄荷',[0x7fd8be,0xf2f3f5]],rainbow:['彩虹',[0xe5484d,0xf5a623,0xf5d90a,0x46a758,0x3a7bd5,0x8e4ec6]]},
+ST={std:'标准线',mesh:'蛇皮编织',silicone:'硅胶亮面',light:'发光线'};
+let v={c:'black',style:'std'};try{Object.assign(v,JSON.parse(localStorage.getItem('pc3d-cable')))}catch(e){}
+if(!C[v.c])v.c='black';if(!ST[v.style])v.style='std';
+const set=()=>window.cableOpt={cols:C[v.c][1],style:v.style};set();
+const cv=document.createElement('canvas');cv.width=cv.height=32;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,32,32);x.strokeStyle='#777';x.lineWidth=5;for(let i=-32;i<64;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+32,32);x.moveTo(i+32,0);x.lineTo(i,32);x.stroke()}
+const braid=new THREE.CanvasTexture(cv);braid.wrapS=braid.wrapT=THREE.RepeatWrapping;braid.repeat.set(40,2);braid.encoding=THREE.sRGBEncoding;
+window.cableSkin=(mesh,col)=>{const m=mesh.material=mesh.material.clone();if(v.style=='mesh')m.map=braid;if(v.style=='silicone'){m.roughness=.25;m.metalness=.1}if(v.style=='light'){m.emissive.set(col);m.emissiveIntensity=on?1:0}};
+const box=document.createElement('details');box.id='cab';$('tabs').before(box);
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+const show=()=>{const open=box.open;box.innerHTML=`<summary>定制线材：${C[v.c][0]} · ${ST[v.style]}</summary><div class="sw">${Object.entries(C).map(([k,[n,a]])=>`<button data-c="${k}" aria-pressed="${k==v.c}"><i style="background:linear-gradient(90deg,${a.map((c,i)=>`${hex(c)} ${i*100/a.length}% ${(i+1)*100/a.length}%`)})"></i>${n}</button>`).join('')}</div><label>材质<select>${Object.entries(ST).map(([k,n])=>`<option value="${k}"${k==v.style?' selected':''}>${n}</option>`).join('')}</select></label><small>用于主板、CPU 和显卡供电线，接线后可见。发光线开机后亮。</small>`;box.open=open};
+const apply=()=>{set();try{localStorage.setItem('pc3d-cable',JSON.stringify(v))}catch(e){}show();draw();ui()};
+box.onclick=e=>{const b=e.target.closest('button');if(b){v.c=b.dataset.c;apply()}};box.onchange=e=>{v.style=e.target.value;apply()};
+show();}
+</script>
+<style>#tabs{grid-template-columns:repeat(5,1fr)}
+#build>#fans,#build>#cab{display:none}
+#build.x-fans>:not(#tabs):not(#sum):not(#fans),#build.x-cab>:not(#tabs):not(#sum):not(#cab){display:none!important}
+#build.x-fans>#fans,#build.x-cab>#cab{display:block}
+#build.x-fans>#fans>summary,#build.x-cab>#cab>summary{pointer-events:none;list-style:none}
+#build[class*=x-] #tabs button[data-t]{background:none;border-color:transparent;color:var(--mu)}</style>
+<script>
+{const build=$('build'),tabs=$('tabs'),X={fans:['✣','风扇'],cab:['≋','线材']};let cur='';tabs.after($('fans'),$('cab'));
+const mark=()=>{for(const b of tabs.querySelectorAll('[data-x]'))b.setAttribute('aria-pressed',b.dataset.x==cur)};
+const pick=k=>{cur=k;for(const n in X)build.classList.toggle('x-'+n,n==k);if(k){const d=$(k);d.open=true;d.querySelector('summary').tabIndex=-1;build.scrollTop=0}mark()};
+const fill=()=>{if(tabs.querySelector('[data-x]'))return;for(const[k,[i,n]]of Object.entries(X))tabs.insertAdjacentHTML('beforeend',`<button data-x="${k}"><i>${i}</i>${n}</button>`);mark()};
+new MutationObserver(fill).observe(tabs,{childList:true});fill();
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){e.stopPropagation();pick(b.dataset.x)}else pick('')},true);
+$('sum').addEventListener('click',e=>{if(e.target.id=='next')pick('')},true)}
+</script>
+<script>
+{let ac,g,lp,wg,osc,enabled=true;try{enabled=localStorage.getItem('pc3d-fansnd')!='0'}catch(e){}
+const b=document.createElement('button');b.id='fansnd';$('light').after(b);const label=()=>{b.textContent='风扇声：'+(enabled?'开':'关');b.setAttribute('aria-pressed',enabled);const c=$('fanpc');if(c)c.textContent=b.textContent};label();
+b.onclick=()=>{enabled=!enabled;label();try{localStorage.setItem('pc3d-fansnd',enabled?'1':'0')}catch(e){}};
+const start=()=>{if(ac){if(ac.state=='suspended')ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A;
+ const buf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=buf.getChannelData(0);let last=0;for(let i=0;i<d.length;i++){last=(last+.12*(Math.random()*2-1))/1.02;d[i]=last*2.5}
+ const src=ac.createBufferSource();src.buffer=buf;src.loop=true;lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;g=ac.createGain();g.gain.value=0;src.connect(lp).connect(g).connect(ac.destination);src.start();
+ osc=ac.createOscillator();osc.type='triangle';wg=ac.createGain();wg.gain.value=0;osc.connect(wg).connect(ac.destination);osc.start()};
+for(const n of['pointerdown','keydown'])addEventListener(n,start,true);
+setInterval(()=>{if(!ac)return;const live=enabled&&on&&sel.wire!=null&&!document.hidden,load=Math.min(1,Math.max(0,(N.fan-600)/1600));
+ let n=0,turbo=0,quiet=0;for(const k in FS){const c=fanNum(k);n+=c;if(FS[k][0]=='turbo')turbo+=c;if(FS[k][0]=='quiet')quiet+=c}
+ const tr=n?turbo/n:0,qr=n?quiet/n:0,db=live?fanDb(load):0,vol=(live?Math.min(.6,.04*Math.pow(10,(db-28)/22)):0)*nearness(cs.position),t=ac.currentTime;
+ g.gain.setTargetAtTime(vol,t,.25);lp.frequency.setTargetAtTime(420+load*700+tr*1500-qr*200,t,.6);
+ osc.frequency.setTargetAtTime(180+load*220+tr*260,t,.8);wg.gain.setTargetAtTime(vol*(.01+tr*.09),t,.25)},250)}
+</script>
+<script>
+// ── 音箱 A/B 对比
+{let A=4,B=5;const d=document.createElement('details');d.id='abx';$('sinfo').after(d);
+const o=v=>SPK.map((s,i)=>`<option value="${i}"${i==v?' selected':''}>${s[0]}</option>`).join('');
+d.innerHTML=`<summary>音箱 A/B 对比（等响度）</summary><label>A <select id="abA">${o(A)}</select></label><label>B <select id="abB">${o(B)}</select></label><button id="abgo">一键切换 A/B</button><small id="abnow"></small><canvas id="abc" width="600" height="320" style="width:100%"></canvas><small>青色 A，橙色 B。曲线是游戏里实际使用的滤波器，不含失真。播放本地音乐即可对比听感。</small>`;
+const oc=new OfflineAudioContext(1,1,48000),F=Float32Array.from({length:300},(_,i)=>20*Math.pow(1000,i/299));
+const curve=i=>{const[,hp,lp,bx,,,,,,eq]=SPK[i],list=eq||(hp?[['highpass',hp,1],['highpass',hp,1],['lowpass',lp,1],['lowpass',lp,1],['peaking',1200,1,bx]]:[]),db=new Float32Array(300),m=new Float32Array(300),p=new Float32Array(300);
+ for(const[t,f,q,g]of list){const n=oc.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=q;n.gain.value=g||0;n.getFrequencyResponse(F,m,p);m.forEach((v,k)=>db[k]+=20*Math.log10(v+1e-9))}return db};
+const plot=()=>{const c=$('abc').getContext('2d'),X=f=>Math.log10(f/20)/3*600,Y=v=>(15-v)/45*300;c.clearRect(0,0,600,320);c.font='18px system-ui';c.lineWidth=1;
+ for(const v of[10,0,-10,-20]){c.strokeStyle=v?'#8884':'#888a';c.beginPath();c.moveTo(0,Y(v));c.lineTo(600,Y(v));c.stroke();c.fillStyle='#888';c.fillText((v>0?'+':'')+v+'dB',4,Y(v)-3)}
+ for(const[f,n]of[[50,'50'],[100,'100'],[500,'500'],[1000,'1k'],[5000,'5k'],[10000,'10k']]){c.strokeStyle='#8883';c.beginPath();c.moveTo(X(f),0);c.lineTo(X(f),300);c.stroke();c.fillText(n,X(f)-10,318)}
+ [[A,'#2dd4bf'],[B,'#fb923c']].forEach(([i,col])=>{c.strokeStyle=col;c.lineWidth=3;c.beginPath();curve(i).forEach((v,k)=>c[k?'lineTo':'moveTo'](X(F[k]),Y(Math.max(-30,v))));c.stroke()})};
+const use=i=>{const s=$('ssel');s.value=i;s.dispatchEvent(new Event('change',{bubbles:true}));now()},now=()=>{const v=+$('ssel').value;$('abnow').textContent='正在听：'+(v==A?'A · ':v==B?'B · ':'')+SPK[v][0]};
+d.ontoggle=()=>{window.abMatch=d.open;use(+$('ssel').value);plot()};
+d.addEventListener('change',e=>{e.stopPropagation();if(e.target.id=='abA')A=+e.target.value;else B=+e.target.value;plot();now()});
+$('abgo').onclick=()=>use(+$('ssel').value==A?B:A)}
+</script>
+<script>
+// ── 二手市场：默认没有二手件，买到手才能装
+{const R_=(a,b,d=0)=>(a+Math.random()*(b-a)).toFixed(d);
+// 每类：测试名、常见问题、[检测项, 正常标准, 正常读数, 异常读数]
+const T={
+case:['开箱清点','缺件 / 框架变形',[['螺丝与挡片','齐全',()=>'齐全',()=>'缺 '+R_(3,9)+' 颗铜柱螺丝'],['侧板对缝','< 1 mm',()=>R_(.2,.8,1)+' mm',()=>R_(2,5,1)+' mm'],['前面板接口','全部导通',()=>'全部导通',()=>'USB 无反应']]],
+mb:['放大镜 + 上电自检','针脚弯折 / 维修板',[['CPU 底座针脚','排列整齐',()=>'排列整齐',()=>'有 '+R_(2,6)+' 根歪斜'],['内存插槽自检','全部识别',()=>'全部识别',()=>'一个插槽不识别'],['背面焊点','无补焊痕迹',()=>'无补焊痕迹',()=>'供电区有补焊']]],
+cpu:['CPU-Z 识别 + 跑分','打磨假货 / 体质缩水',[['识别型号','与顶盖一致',()=>'一致',()=>'低一档型号'],['跑分 / 同型号均值','≥ 95%',()=>R_(96,103)+'%',()=>R_(68,86)+'%'],['满载稳定 10 分钟','不报错',()=>'通过',()=>'第 '+R_(2,8)+' 分钟蓝屏']]],
+ssd:['SMART 信息 + 全盘校验','清零翻新 / 扩容盘',[['健康度','≥ 90%',()=>R_(91,99)+'%',()=>'100%'],['实测容量 / 标称','≥ 99%',()=>'100%',()=>R_(12,55)+'%'],['缓外写入速度','不低于 800 MB/s',()=>R_(1100,2400)+' MB/s',()=>R_(40,190)+' MB/s']]],
+ram:['SPD 读取 + MemTest','打磨条 / 坏颗粒',[['MemTest 错误数','0',()=>'0',()=>R_(3,900)],['SPD 频率','与标签一致',()=>'一致',()=>'低于标签'],['颗粒丝印','清晰统一',()=>'清晰统一',()=>'深浅不一']]],
+cool:['烤机 + 听声','水泵老化 / 热管漏液',[['烤机温差（对比新品）','≤ 5°C',()=>'+'+R_(1,4)+'°C',()=>'+'+R_(14,28)+'°C'],['运转声音','平稳',()=>'平稳',()=>'有哒哒声'],['底座与管路','干净无渍',()=>'干净无渍',()=>'有干涸水渍']]],
+psu:['万用表 + 负载仪','虚标 / 电容老化',[['12V 电压','11.4–12.6 V',()=>R_(11.9,12.2,2)+' V',()=>R_(10.6,11.3,2)+' V'],['满载纹波','< 120 mV',()=>R_(25,80)+' mV',()=>R_(140,260)+' mV'],['80% 负载 30 分钟','不掉电',()=>'通过',()=>'中途断电']]],
+gpu:['FurMark 烤机 + 拆检','矿卡',[['显存温度','< 95°C',()=>R_(78,90)+'°C',()=>R_(102,112)+'°C'],['风扇与背板','无油渍、无异响',()=>'正常',()=>'渗油，轴承异响'],['花屏测试','无花点',()=>'无花点',()=>'出现彩色方块'],['BIOS 版本','官方原版',()=>'官方原版',()=>'被改过']]]};
+let inv=[];try{inv=(JSON.parse(localStorage.getItem('used1'))||[]).filter(u=>D[u.k]&&D[u.k][1][u.i])}catch(e){}
+const keep=()=>{try{localStorage.setItem('used1',JSON.stringify(inv))}catch(e){}},name=u=>D[u.k][1][u.i][0],offers=new Map;
+window.usedOf=k=>inv.find(u=>u.on&&u.k==k&&sel[k]===u.i);
+window.usedDrop=k=>{inv.forEach(u=>{if(u.k==k)u.on=false});keep()};
+const info=u=>T[u.k][2].map((x,j)=>`<small style="display:flex;justify-content:space-between;gap:8px"><span>${x[0]}（正常：${x[1]}）</span><span style="font-weight:600;white-space:nowrap">${(u.seen||[]).includes(j)?u.reads[j]:'未验'}</span></small>`).join('');
+const SCR={cpu:[0,1,2],ram:[0,1],ssd:[0,1,2],gpu:[0,2,3]},fee_=30,isOn=u=>u.on&&sel[u.k]===u.i,full=u=>(u.seen||[]).length>=T[u.k][2].length,
+btn=(a,id,t,off)=>`<button data-act="${a}" data-id="${id}"${off?' disabled':''} style="width:auto;padding:7px 10px;font-size:12px">${t}</button>`;
+window.usedCards=()=>{if(cond!='used')return'';inv.forEach(u=>u.id||(u.id=Math.random().toString(36).slice(2)));
+ const s=inv.filter(u=>{const n=D[u.k][1][u.i][0];return u.k==tab&&(!query||n.toLowerCase().includes(query))&&(!brand||brandOf(n)==brand)}).map(u=>{const on_=isOn(u),busy=u.due;
+  return`<div style="grid-column:1/-1;display:grid;gap:6px;border:1px solid ${on_?'var(--ac)':'var(--ln)'};border-radius:12px;padding:12px"><small>二手 ×${on_?'0 · 已装机':1} · ¥${u.price}</small><strong>${D[u.k][1][u.i][0]}</strong>${info(u)}<div style="display:flex;gap:6px;flex-wrap:wrap">${btn('fit',u.id,on_?'拆下':'安装',busy)}${full(u)?'':(on_&&!SCR[u.k]?btn('run',u.id,u.run?'实测中…':'装机实测',u.run):'')+btn('send',u.id,busy?'送检中…':`送检 ¥${fee_}`,busy||u.run)}${btn('drop',u.id,'丢弃',busy||on_)}</div></div>`}).join('');
+ return s||'<div style="grid-column:1/-1">这类还没有二手件，去底部的“二手市场”买。</div>'};
+$('list').addEventListener('click',e=>{const t=e.target.closest('button[data-act]');if(!t)return;e.stopImmediatePropagation();
+ const u=inv.find(v=>v.id==t.dataset.id),a=t.dataset.act,tip=m=>$('tip').textContent=m;if(!u)return;
+ if(a=='fit'){if(isOn(u))pick(u.k,u.i);else{usedDrop(u.k);if(u.q)ramQty=u.q;if(sel[u.k]!==u.i)pick(u.k,u.i);if(sel[u.k]===u.i){u.on=true;draw()}}}
+ else if(a=='send'){u.due=Date.now()+20000;window.payFee&&payFee(fee_)}
+ else if(a=='run'){const soft=!['case','mb','psu'].includes(u.k);
+  if(!on||soft&&os!==sel.ssd){t.textContent=on?'先在屏幕上装系统':'先装完整机并开机';return}u.run=Date.now()+8000}
+ else{if(!t.dataset.sure){t.dataset.sure=1;t.textContent=`确定丢弃？${u.paid?'货款不退':`货款 ¥${u.price} 照付`}`;return}inv.splice(inv.indexOf(u),1);if(!u.paid&&window.payFee)payFee(u.price)}
+ keep();ui()},true);
+// 送检与实测到时出全部结果；实测中途关机或拆下则作废
+setInterval(()=>{let changed=0;const now=Date.now();for(const u of inv){
+ if(u.run&&(!on||!isOn(u))){delete u.run;changed=1}
+ if(u.due&&now>=u.due||u.run&&now>=u.run){u.seen=T[u.k][2].map((_,j)=>j);delete u.due;delete u.run;changed=1}}
+ if(changed){keep();ui()}},1000);
+// 显示器里的验货工具
+{const TOOL={cpu:'CPU 识别 + 跑分',ram:'MemTest 内存测试',ssd:'SMART + 全盘校验',gpu:'显卡烤机检测'};let pickd=null,run=null;
+const found=()=>inv.filter(u=>SCR[u.k]&&isOn(u)),done=u=>SCR[u.k].every(j=>(u.seen||[]).includes(j));
+const h0=hots;hots=function(){if(!on||job!='check')return on&&job=='desk'?[...h0(),[724,232,268,44,()=>{pickd=null;open_('check')}]]:h0();
+ return[[880,20,120,40,back_],...found().map((u,n)=>[40,90+n*60,944,50,()=>{pickd=u;if(!done(u)&&!run)run={u,t:Date.now()};last=0}])]};
+const s0=screen;screen=function(t){s0(t);if(!on||(job!='desk'&&job!='check'))return;
+ const say=(s,a,b,f=20,c='#fff',al='left')=>{x.font=f+'px "PingFang SC","Microsoft YaHei",sans-serif';x.textAlign=al;x.fillStyle=c;x.fillText(s,a,b);x.textAlign='left'},rect=(a,b,w,d,c)=>{x.fillStyle=c;x.fillRect(a,b,w,d)};
+ if(job=='desk'){rect(724,232,268,44,'#0f766e');say('🔍 二手验货',858,261,18,'#fff','center')}
+ else{rect(0,0,1024,576,'#0b1220');say('二手验货工具',40,50,28);rect(880,20,120,40,'#334155');say('退出',940,47,20,'#fff','center');
+  if(run&&!isOn(run.u))run=null;
+  if(run&&Date.now()-run.t>=6000){run.u.seen=[...new Set([...(run.u.seen||[]),...SCR[run.u.k]])];keep();run=null;ui()}
+  const list=found();if(!list.length)say('没有可验的件。先把二手 CPU、内存、硬盘或显卡装上。',512,260,24,'#94a3b8','center');
+  list.forEach((u,n)=>{const y=90+n*60;rect(40,y,944,50,u===pickd?'#1e3a8a':'#1e293b');say(D[u.k][1][u.i][0],60,y+32,20);
+   const p=run&&run.u===u?(Date.now()-run.t)/6000:0;if(p){rect(40,y+45,944*p,5,'#38bdf8');say(`检测中 ${p*100|0}%`,964,y+32,18,'#38bdf8','right')}else say(done(u)?'查看结果 ›':`运行 ${TOOL[u.k]} ›`,964,y+32,18,'#7dd3fc','right')});
+  if(pickd&&isOn(pickd)&&done(pickd))T[pickd.k][2].forEach((d,j)=>{const y=372+j*38;say(`${d[0]}（正常：${d[1]}）`,60,y,19,'#94a3b8');say(SCR[pickd.k].includes(j)?pickd.reads[j]:'软件测不出，需送检',964,y,20,SCR[pickd.k].includes(j)?'#fff':'#fbbf24','right')})}
+ if(hov){x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(...hov.slice(0,4))}tex.needsUpdate=true}}
+window.usedOff=()=>{inv.forEach(u=>u.on=false);keep()};
+window.usedDeliver=()=>{const out=inv.filter(u=>u.on&&sel[u.k]===u.i);inv=inv.filter(u=>!out.includes(u));keep();const bad=out.filter(u=>u.why);bad.paid=out.reduce((t,u)=>t+(u.paid?u.price:0),0);return bad};
+const offer=(k,i)=>{const key=k+i;if(!offers.has(key)){const bad=Math.random()<.3,d=T[k][2];let why='',reads=d.map(x=>x[2]());
+ if(bad){why=T[k][1];const a=Math.random()*d.length|0;reads[a]=d[a][3]();if(Math.random()<.5){const b=(a+1)%d.length;reads[b]=d[b][3]()}}
+ offers.set(key,{k,i,why,reads,price:Math.round(D[k][1][i][1]*(bad?.36+Math.random()*.22:.45+Math.random()*.22))})}return offers.get(key)};
+const b=document.createElement('button');b.id='usedbtn';b.textContent='二手市场';$('pow').after(b);
+const w=document.createElement('div');w.id='usedwin';w.hidden=true;w.setAttribute('role','dialog');
+w.style.cssText='position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);max-height:84vh;overflow:auto;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:16px;padding:16px;box-shadow:0 12px 40px #0008';
+document.body.append(w);
+let cat='gpu',note='',shop=null;const GAP=30*60000,COST=50;
+try{shop=JSON.parse(localStorage.getItem('usedshop'))}catch(e){}
+const stash=()=>{try{localStorage.setItem('usedshop',JSON.stringify(shop))}catch(e){}};
+// 进货：每类随机 6 件，存进本地，重开页面也不会换
+const restock=()=>{offers.clear();shop={at:Date.now(),stock:{}};for(const k of PARTS)shop.stock[k]=D[k][1].map((p,i)=>[p,i]).filter(([p])=>p[1]>0).sort(()=>Math.random()-.5).slice(0,6).map(([,i])=>({...offer(k,i)}));stash()};
+const fresh=()=>{if(!shop||!shop.stock||Date.now()-shop.at>=GAP||Date.now()<shop.at){restock();return true}return false};
+const left=()=>{const s=Math.max(0,Math.ceil((shop.at+GAP-Date.now())/1000));return`${s/60|0}:${String(s%60).padStart(2,'0')}`};
+const draw_=()=>{fresh();const list=(shop.stock[cat]||[]).filter(o=>D[cat][1][o.i]);
+ let s=`<div style="display:flex;gap:8px;align-items:center"><b>二手市场</b><small>资金 ¥${window.cash?cash():0}</small><button data-x style="margin-left:auto">关闭</button></div><small role="status">${note}</small><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="ucat">${PARTS.map(k=>`<option value="${k}"${k==cat?' selected':''}>${D[k][0]}</option>`).join('')}</select><small style="flex:1">下次进货 <span id="ucd">${left()}</span></small><button data-roll>花 ¥${COST} 立即刷新</button></div>`;
+ s+=list.map((o,n)=>`<div style="border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px;display:grid;gap:4px"><b>${D[cat][1][o.i][0]}</b><small>二手 ¥${o.price}　全新 ¥${D[cat][1][o.i][1]}${D[cat][1][o.i][2].single?`（单条价，按 ${ramQty} 条一起买）`:''}</small>${o.seen?info(o):''}<div style="display:flex;gap:6px;flex-wrap:wrap">${o.seen?'':`<button data-look="${n}">初步验货（${T[cat][0]}）</button>`}<button data-buy="${n}">买下</button><button data-no="${n}">不买</button></div></div>`).join('')||'<p>这类卖完了，等下次进货。</p>';
+ w.innerHTML=s+'<p><small>每 30 分钟进一批货。验货只能随机看到 1～2 项。买下立即扣款，不能退。</small></p>'};
+b.onclick=()=>{w.hidden=!w.hidden;if(!w.hidden){note='';draw_()}};
+w.onchange=e=>{if(e.target.id=='ucat'){cat=e.target.value;note='';draw_()}};
+w.addEventListener('keydown',e=>e.stopPropagation());
+w.onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset;note='';
+ if('x'in a){w.hidden=true;return}
+ // 到点刚换过货时，这次点击作废，避免买到别的东西
+ if(fresh()){note='刚刚进了一批新货。';draw_();return}
+ if('roll'in a){if(window.cash&&cash()<COST)note=`资金不够：刷新要 ¥${COST}。`;else{window.payFee&&payFee(COST);restock();note=`已刷新，花费 ¥${COST}。`}}
+ else{const list=shop.stock[cat],n=+(a.look??a.buy??a.no),o=list[n];if(!o)return;
+  if(a.look){const c=1+(Math.random()<.5);o.seen=o.reads.map((_,j)=>[Math.random(),j]).sort((x,y)=>x[0]-y[0]).slice(0,c).map(x=>x[1])}
+  else{if(a.buy){const q=D[cat][1][o.i][2].single?ramQty:0,price=o.price*(q||1);if(window.cash&&cash()<price){note=`资金不够：要 ¥${price}，现有 ¥${cash()}。`;draw_();return}window.payFee&&payFee(price);inv.push({...o,price,q,paid:1});keep();note=`已买下，在右侧“${D[cat][0]} → 二手”里查看。`;tab=cat;cond='used';ui()}list.splice(n,1)}
+  stash()}
+ draw_()};
+setInterval(()=>{if(w.hidden||!shop)return;if(Date.now()-shop.at>=GAP){note='进了一批新货。';draw_()}else{const c=w.querySelector('#ucd');if(c)c.textContent=left()}},1000);
+ui()}
+</script>
+<style>
+/* 操作提示收成问号，鼠标指着或键盘聚焦时展开 */
+@media(min-width:721px){#v>#hint{width:44px;min-height:40px;padding:0;justify-content:center;font-size:18px;font-weight:700;pointer-events:auto;cursor:help;max-width:none;z-index:9}
+#hint>span{display:none;position:absolute;left:0;bottom:calc(100% + 8px);white-space:nowrap;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;font-size:12px;font-weight:400;line-height:1.7;box-shadow:0 10px 30px #0004}
+#hint:hover>span,#hint:focus>span{display:block}}
+</style>
 </body></html>
